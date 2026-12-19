@@ -1,0 +1,11 @@
+# Local build/runtime artifacts
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.env.*
+*.log
+build/
+dist/
+.DS_Store

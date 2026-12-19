@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="action_open_workspace" model="ir.actions.act_url">
+            <field name="name">M-AI HMS Workspace</field>
+            <field name="url">/mai-hms</field>
+            <field name="target">new</field>
+        </record>
+
+        <record id="mai_hms.menu_mai_hms_root" model="ir.ui.menu">
+            <field name="name">M-AI HMS Admin</field>
+        </record>
+
+        <record id="menu_mai_hms_workspace" model="ir.ui.menu">
+            <field name="name">M-AI HMS</field>
+            <field name="sequence">5</field>
+            <field name="action" ref="action_open_workspace"/>
+            <field name="groups_id" eval="[(4, ref('mai_hms.group_mai_staff'))]"/>
+            <field name="web_icon">mai_hms_web,static/description/icon.png</field>
+        </record>
+    </data>
+</odoo>

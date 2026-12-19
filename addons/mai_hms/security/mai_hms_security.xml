@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="module_category_mai_hms" model="ir.module.category">
+            <field name="name">M-AI HMS</field>
+            <field name="description">Akses operasional hotel M-AI HMS</field>
+            <field name="sequence">20</field>
+        </record>
+
+        <record id="group_mai_staff" model="res.groups">
+            <field name="name">Staf Hotel</field>
+            <field name="category_id" ref="module_category_mai_hms"/>
+            <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+            <field name="comment">Staf hotel yang mengelola reservasi, kamar, dan tiket.</field>
+        </record>
+
+        <record id="group_mai_front_desk" model="res.groups">
+            <field name="name">Front Desk</field>
+            <field name="category_id" ref="module_category_mai_hms"/>
+            <field name="implied_ids" eval="[(4, ref('group_mai_staff'))]"/>
+            <field name="comment">Gardu depan: resepsionis, reservasi, tata graha, dan pusat bantuan.</field>
+        </record>
+
+        <record id="group_mai_back_office" model="res.groups">
+            <field name="name">Back Office</field>
+            <field name="category_id" ref="module_category_mai_hms"/>
+            <field name="implied_ids" eval="[(4, ref('group_mai_staff'))]"/>
+            <field name="comment">Operasi kantor belakang: reservasi, tata graha, situs web, loyalitas, inventaris, SDM, dan laporan.</field>
+        </record>
+
+        <record id="group_mai_accounting_officer" model="res.groups">
+            <field name="name">Accounting Officer</field>
+            <field name="category_id" ref="module_category_mai_hms"/>
+            <field name="implied_ids" eval="[(4, ref('group_mai_staff'))]"/>
+            <field name="comment">Akuntansi &amp; Keuangan serta Laporan &amp; Wawasan.</field>
+        </record>
+
+        <record id="group_mai_customer_service" model="res.groups">
+            <field name="name">Customer Service</field>
+            <field name="category_id" ref="module_category_mai_hms"/>
+            <field name="implied_ids" eval="[(4, ref('group_mai_staff'))]"/>
+            <field name="comment">Pusat Bantuan, keanggotaan, dan reservasi untuk kebutuhan tamu.</field>
+        </record>
+
+        <record id="group_mai_manager" model="res.groups">
+            <field name="name">Manager</field>
+            <field name="category_id" ref="module_category_mai_hms"/>
+            <field name="implied_ids" eval="[(4, ref('group_mai_staff')), (4, ref('group_mai_front_desk')), (4, ref('group_mai_back_office')), (4, ref('group_mai_accounting_officer')), (4, ref('group_mai_customer_service'))]"/>
+            <field name="comment">Semua menu backoffice M-AI HMS.</field>
+        </record>
+
+        <record id="group_mai_guest" model="res.groups">
+            <field name="name">Tamu Hotel</field>
+            <field name="category_id" ref="module_category_mai_hms"/>
+            <field name="implied_ids" eval="[(4, ref('base.group_portal'))]"/>
+            <field name="comment">Tamu yang mengakses data miliknya sendiri.</field>
+        </record>
+    </data>
+
+    <data noupdate="1">
+        <record id="rule_mai_reservation_guest" model="ir.rule">
+            <field name="name">M-AI HMS: reservasi milik tamu</field>
+            <field name="model_id" ref="model_mai_reservation"/>
+            <field name="groups" eval="[(4, ref('group_mai_guest'))]"/>
+            <field name="domain_force">[('partner_id', '=', user.partner_id.id)]</field>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+
+        <record id="rule_mai_folio_guest" model="ir.rule">
+            <field name="name">M-AI HMS: folio milik tamu</field>
+            <field name="model_id" ref="model_mai_folio"/>
+            <field name="groups" eval="[(4, ref('group_mai_guest'))]"/>
+            <field name="domain_force">[('reservation_id.partner_id', '=', user.partner_id.id)]</field>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+
+        <record id="rule_mai_folio_line_guest" model="ir.rule">
+            <field name="name">M-AI HMS: baris folio milik tamu</field>
+            <field name="model_id" ref="model_mai_folio_line"/>
+            <field name="groups" eval="[(4, ref('group_mai_guest'))]"/>
+            <field name="domain_force">[('folio_id.reservation_id.partner_id', '=', user.partner_id.id)]</field>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+
+        <record id="rule_mai_member_guest" model="ir.rule">
+            <field name="name">M-AI HMS: data anggota milik tamu</field>
+            <field name="model_id" ref="model_mai_member"/>
+            <field name="groups" eval="[(4, ref('group_mai_guest'))]"/>
+            <field name="domain_force">[('partner_id', '=', user.partner_id.id)]</field>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+
+        <record id="rule_mai_loyalty_guest" model="ir.rule">
+            <field name="name">M-AI HMS: mutasi poin milik tamu</field>
+            <field name="model_id" ref="model_mai_loyalty_transaction"/>
+            <field name="groups" eval="[(4, ref('group_mai_guest'))]"/>
+            <field name="domain_force">[('member_id.partner_id', '=', user.partner_id.id)]</field>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+
+        <record id="rule_mai_ticket_guest" model="ir.rule">
+            <field name="name">M-AI HMS: tiket milik tamu</field>
+            <field name="model_id" ref="model_mai_ticket"/>
+            <field name="groups" eval="[(4, ref('group_mai_guest'))]"/>
+            <field name="domain_force">[('guest_id.partner_id', '=', user.partner_id.id)]</field>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+
+        <record id="rule_mai_ticket_message_guest" model="ir.rule">
+            <field name="name">M-AI HMS: pesan tiket milik tamu</field>
+            <field name="model_id" ref="model_mai_ticket_message"/>
+            <field name="groups" eval="[(4, ref('group_mai_guest'))]"/>
+            <field name="domain_force">[('ticket_id.guest_id.partner_id', '=', user.partner_id.id)]</field>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+    </data>
+</odoo>

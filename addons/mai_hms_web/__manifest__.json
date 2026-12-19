@@ -1,0 +1,20 @@
+{
+  "name": "M-AI HMS Backoffice UI",
+  "summary": "Backoffice M-AI HMS untuk Odoo 18 dengan desain 11 layar dan fungsi operasional.",
+  "description": "\nM-AI HMS Backoffice UI\n=======================\nWorkspace backoffice M-AI HMS untuk Odoo 18. Menyajikan 11 layar\n(Pusat Kendali, Resepsionis, Reservasi, Tata Graha, Pusat Bantuan,\nSitus Web & Pemesanan, Keanggotaan, Akuntansi & Keuangan, Inventaris,\nSDM & HRD, Laporan & Wawasan) dengan autentikasi sesi Odoo.\n    ",
+  "author": "M-AI Solution",
+  "website": "https://m-ai-hms.example",
+  "category": "Hospitality",
+  "version": "18.0.1.0.0",
+  "license": "LGPL-3",
+  "depends": [
+    "mai_hms",
+    "mai_hms_ops"
+  ],
+  "data": [
+    "views/mai_hms_web_menu.xml"
+  ],
+  "application": true,
+  "installable": true,
+  "auto_install": false
+}

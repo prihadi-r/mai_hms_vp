@@ -1,0 +1,281 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="lookup_type_finance_invoice_status" model="mai.lookup.type">
+            <field name="name">Status faktur keuangan</field>
+            <field name="code">finance.invoice.status</field>
+        </record>
+        <record id="lookup_finance_invoice_status_posted" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_finance_invoice_status"/>
+            <field name="code">Posted</field>
+            <field name="name">Diposting</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="lookup_finance_invoice_status_overdue" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_finance_invoice_status"/>
+            <field name="code">Overdue</field>
+            <field name="name">Lewat jatuh tempo</field>
+            <field name="sequence">20</field>
+        </record>
+        <record id="lookup_finance_invoice_status_paid" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_finance_invoice_status"/>
+            <field name="code">Paid</field>
+            <field name="name">Lunas</field>
+            <field name="sequence">30</field>
+        </record>
+        <record id="lookup_finance_invoice_status_due" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_finance_invoice_status"/>
+            <field name="code">Due</field>
+            <field name="name">Belum lunas</field>
+            <field name="sequence">40</field>
+        </record>
+        <record id="lookup_type_finance_bill_status" model="mai.lookup.type">
+            <field name="name">Status tagihan utang</field>
+            <field name="code">finance.bill.status</field>
+        </record>
+        <record id="lookup_finance_bill_status_due" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_finance_bill_status"/>
+            <field name="code">Due</field>
+            <field name="name">Belum lunas</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="lookup_finance_bill_status_overdue" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_finance_bill_status"/>
+            <field name="code">Overdue</field>
+            <field name="name">Lewat jatuh tempo</field>
+            <field name="sequence">20</field>
+        </record>
+        <record id="lookup_finance_bill_status_paid" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_finance_bill_status"/>
+            <field name="code">Paid</field>
+            <field name="name">Lunas</field>
+            <field name="sequence">30</field>
+        </record>
+        <record id="lookup_type_finance_close_item_state" model="mai.lookup.type">
+            <field name="name">Status penutupan periode</field>
+            <field name="code">finance.close_item.state</field>
+        </record>
+        <record id="lookup_finance_close_item_state_done" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_finance_close_item_state"/>
+            <field name="code">done</field>
+            <field name="name">Selesai</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="lookup_finance_close_item_state_open" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_finance_close_item_state"/>
+            <field name="code">open</field>
+            <field name="name">Belum</field>
+            <field name="sequence">20</field>
+        </record>
+        <record id="lookup_type_housekeeping_staff_avatar_color" model="mai.lookup.type">
+            <field name="name">Warna avatar staf tata graha</field>
+            <field name="code">housekeeping.staff.avatar_color</field>
+        </record>
+        <record id="lookup_housekeeping_staff_avatar_color_teal" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_housekeeping_staff_avatar_color"/>
+            <field name="code">teal</field>
+            <field name="name">Teal</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="lookup_housekeeping_staff_avatar_color_rose" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_housekeeping_staff_avatar_color"/>
+            <field name="code">rose</field>
+            <field name="name">Rose</field>
+            <field name="sequence">20</field>
+        </record>
+        <record id="lookup_housekeeping_staff_avatar_color_slate" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_housekeeping_staff_avatar_color"/>
+            <field name="code">slate</field>
+            <field name="name">Slate</field>
+            <field name="sequence">30</field>
+        </record>
+        <record id="lookup_housekeeping_staff_avatar_color_gold" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_housekeeping_staff_avatar_color"/>
+            <field name="code">gold</field>
+            <field name="name">Gold</field>
+            <field name="sequence">40</field>
+        </record>
+        <record id="lookup_housekeeping_staff_avatar_color_plum" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_housekeeping_staff_avatar_color"/>
+            <field name="code">plum</field>
+            <field name="name">Plum</field>
+            <field name="sequence">50</field>
+        </record>
+        <record id="lookup_type_housekeeping_task_priority" model="mai.lookup.type">
+            <field name="name">Prioritas tugas tata graha</field>
+            <field name="code">housekeeping.task.priority</field>
+        </record>
+        <record id="lookup_housekeeping_task_priority_low" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_housekeeping_task_priority"/>
+            <field name="code">low</field>
+            <field name="name">Rendah</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="lookup_housekeeping_task_priority_medium" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_housekeeping_task_priority"/>
+            <field name="code">medium</field>
+            <field name="name">Sedang</field>
+            <field name="sequence">20</field>
+        </record>
+        <record id="lookup_housekeeping_task_priority_high" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_housekeeping_task_priority"/>
+            <field name="code">high</field>
+            <field name="name">Tinggi</field>
+            <field name="sequence">30</field>
+        </record>
+        <record id="lookup_type_housekeeping_task_state" model="mai.lookup.type">
+            <field name="name">Status tugas tata graha</field>
+            <field name="code">housekeeping.task.state</field>
+        </record>
+        <record id="lookup_housekeeping_task_state_todo" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_housekeeping_task_state"/>
+            <field name="code">todo</field>
+            <field name="name">Perlu dibersihkan</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="lookup_housekeeping_task_state_progress" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_housekeeping_task_state"/>
+            <field name="code">progress</field>
+            <field name="name">Sedang dikerjakan</field>
+            <field name="sequence">20</field>
+        </record>
+        <record id="lookup_housekeeping_task_state_inspect" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_housekeeping_task_state"/>
+            <field name="code">inspect</field>
+            <field name="name">Menunggu inspeksi</field>
+            <field name="sequence">30</field>
+        </record>
+        <record id="lookup_housekeeping_task_state_ready" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_housekeeping_task_state"/>
+            <field name="code">ready</field>
+            <field name="name">Siap</field>
+            <field name="sequence">40</field>
+        </record>
+        <record id="lookup_type_housekeeping_inspection_result" model="mai.lookup.type">
+            <field name="name">Hasil inspeksi tata graha</field>
+            <field name="code">housekeeping.inspection.result</field>
+        </record>
+        <record id="lookup_housekeeping_inspection_result_pass" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_housekeeping_inspection_result"/>
+            <field name="code">pass</field>
+            <field name="name">Lulus</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="lookup_housekeeping_inspection_result_repass" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_housekeeping_inspection_result"/>
+            <field name="code">repass</field>
+            <field name="name">Pembersihan ulang</field>
+            <field name="sequence">20</field>
+        </record>
+        <record id="lookup_type_linen_color" model="mai.lookup.type">
+            <field name="name">Warna level linen</field>
+            <field name="code">linen.color</field>
+        </record>
+        <record id="lookup_linen_color_red" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_linen_color"/>
+            <field name="code">red</field>
+            <field name="name">Merah</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="lookup_linen_color_gold" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_linen_color"/>
+            <field name="code">gold</field>
+            <field name="name">Emas</field>
+            <field name="sequence">20</field>
+        </record>
+        <record id="lookup_linen_color_teal" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_linen_color"/>
+            <field name="code">teal</field>
+            <field name="name">Teal</field>
+            <field name="sequence">30</field>
+        </record>
+        <record id="lookup_linen_color_green" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_linen_color"/>
+            <field name="code">green</field>
+            <field name="name">Hijau</field>
+            <field name="sequence">40</field>
+        </record>
+        <record id="lookup_type_hr_open_role_stage" model="mai.lookup.type">
+            <field name="name">Tahap lowongan</field>
+            <field name="code">hr.open_role.stage</field>
+        </record>
+        <record id="lookup_hr_open_role_stage_screening" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_hr_open_role_stage"/>
+            <field name="code">Screening</field>
+            <field name="name">Seleksi</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="lookup_hr_open_role_stage_interview" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_hr_open_role_stage"/>
+            <field name="code">Interview</field>
+            <field name="name">Wawancara</field>
+            <field name="sequence">20</field>
+        </record>
+        <record id="lookup_hr_open_role_stage_offer" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_hr_open_role_stage"/>
+            <field name="code">Offer</field>
+            <field name="name">Penawaran</field>
+            <field name="sequence">30</field>
+        </record>
+        <record id="lookup_type_hr_payroll_item_state" model="mai.lookup.type">
+            <field name="name">Status checklist penggajian</field>
+            <field name="code">hr.payroll_item.state</field>
+        </record>
+        <record id="lookup_hr_payroll_item_state_done" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_hr_payroll_item_state"/>
+            <field name="code">done</field>
+            <field name="name">Selesai</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="lookup_hr_payroll_item_state_open" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_hr_payroll_item_state"/>
+            <field name="code">open</field>
+            <field name="name">Belum</field>
+            <field name="sequence">20</field>
+        </record>
+        <record id="lookup_type_inventory_purchase_status" model="mai.lookup.type">
+            <field name="name">Status pengadaan inventaris</field>
+            <field name="code">inventory.purchase.status</field>
+        </record>
+        <record id="lookup_inventory_purchase_status_in_transit" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_inventory_purchase_status"/>
+            <field name="code">In transit</field>
+            <field name="name">Dalam perjalanan</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="lookup_inventory_purchase_status_received" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_inventory_purchase_status"/>
+            <field name="code">Received</field>
+            <field name="name">Diterima</field>
+            <field name="sequence">20</field>
+        </record>
+        <record id="lookup_inventory_purchase_status_approved" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_inventory_purchase_status"/>
+            <field name="code">Approved</field>
+            <field name="name">Disetujui</field>
+            <field name="sequence">30</field>
+        </record>
+        <record id="lookup_inventory_purchase_status_draft" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_inventory_purchase_status"/>
+            <field name="code">Draft</field>
+            <field name="name">Draf</field>
+            <field name="sequence">40</field>
+        </record>
+        <record id="lookup_type_report_pace_status" model="mai.lookup.type">
+            <field name="name">Status laju laporan</field>
+            <field name="code">report.pace.status</field>
+        </record>
+        <record id="lookup_report_pace_status_above" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_report_pace_status"/>
+            <field name="code">above</field>
+            <field name="name">Di atas</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="lookup_report_pace_status_below" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_report_pace_status"/>
+            <field name="code">below</field>
+            <field name="name">Di bawah</field>
+            <field name="sequence">20</field>
+        </record>
+    </data>
+</odoo>

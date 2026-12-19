@@ -1,0 +1,313 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="lookup_type_reservation_state" model="mai.lookup.type">
+            <field name="name">Status reservasi</field>
+            <field name="code">reservation.state</field>
+        </record>
+        <record id="lookup_reservation_state_draft" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_reservation_state"/>
+            <field name="code">draft</field>
+            <field name="name">Draft</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="lookup_reservation_state_confirmed" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_reservation_state"/>
+            <field name="code">confirmed</field>
+            <field name="name">Terkonfirmasi</field>
+            <field name="sequence">20</field>
+        </record>
+        <record id="lookup_reservation_state_checked_in" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_reservation_state"/>
+            <field name="code">checked_in</field>
+            <field name="name">Sudah check-in</field>
+            <field name="sequence">30</field>
+        </record>
+        <record id="lookup_reservation_state_checked_out" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_reservation_state"/>
+            <field name="code">checked_out</field>
+            <field name="name">Sudah check-out</field>
+            <field name="sequence">40</field>
+        </record>
+        <record id="lookup_reservation_state_cancelled" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_reservation_state"/>
+            <field name="code">cancelled</field>
+            <field name="name">Dibatalkan</field>
+            <field name="sequence">50</field>
+        </record>
+        <record id="lookup_type_reservation_source" model="mai.lookup.type">
+            <field name="name">Sumber reservasi</field>
+            <field name="code">reservation.source</field>
+        </record>
+        <record id="lookup_reservation_source_staff" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_reservation_source"/>
+            <field name="code">staff</field>
+            <field name="name">Staf</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="lookup_reservation_source_mobile" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_reservation_source"/>
+            <field name="code">mobile</field>
+            <field name="name">Aplikasi seluler</field>
+            <field name="sequence">20</field>
+        </record>
+        <record id="lookup_reservation_source_web" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_reservation_source"/>
+            <field name="code">web</field>
+            <field name="name">Situs web</field>
+            <field name="sequence">30</field>
+        </record>
+        <record id="lookup_reservation_source_walkin" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_reservation_source"/>
+            <field name="code">walkin</field>
+            <field name="name">Walk-in</field>
+            <field name="sequence">40</field>
+        </record>
+        <record id="lookup_reservation_source_phone" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_reservation_source"/>
+            <field name="code">phone</field>
+            <field name="name">Telepon</field>
+            <field name="sequence">50</field>
+        </record>
+        <record id="lookup_reservation_source_corporate" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_reservation_source"/>
+            <field name="code">corporate</field>
+            <field name="name">Korporat</field>
+            <field name="sequence">60</field>
+        </record>
+        <record id="lookup_type_room_housekeeping_state" model="mai.lookup.type">
+            <field name="name">Status tata graha kamar</field>
+            <field name="code">room.housekeeping_state</field>
+        </record>
+        <record id="lookup_room_housekeeping_state_clean" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_room_housekeeping_state"/>
+            <field name="code">clean</field>
+            <field name="name">Bersih</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="lookup_room_housekeeping_state_inspected" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_room_housekeeping_state"/>
+            <field name="code">inspected</field>
+            <field name="name">Sudah diperiksa</field>
+            <field name="sequence">20</field>
+        </record>
+        <record id="lookup_room_housekeeping_state_dirty" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_room_housekeeping_state"/>
+            <field name="code">dirty</field>
+            <field name="name">Kotor</field>
+            <field name="sequence">30</field>
+        </record>
+        <record id="lookup_room_housekeeping_state_cleaning" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_room_housekeeping_state"/>
+            <field name="code">cleaning</field>
+            <field name="name">Sedang dibersihkan</field>
+            <field name="sequence">40</field>
+        </record>
+        <record id="lookup_room_housekeeping_state_ooo" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_room_housekeeping_state"/>
+            <field name="code">ooo</field>
+            <field name="name">Tidak dapat dijual (OOO)</field>
+            <field name="sequence">50</field>
+        </record>
+        <record id="lookup_type_room_display_status" model="mai.lookup.type">
+            <field name="name">Status tampilan kamar</field>
+            <field name="code">room.display_status</field>
+        </record>
+        <record id="lookup_room_display_status_clean" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_room_display_status"/>
+            <field name="code">clean</field>
+            <field name="name">Bersih</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="lookup_room_display_status_dirty" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_room_display_status"/>
+            <field name="code">dirty</field>
+            <field name="name">Kotor</field>
+            <field name="sequence">20</field>
+        </record>
+        <record id="lookup_room_display_status_ooo" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_room_display_status"/>
+            <field name="code">ooo</field>
+            <field name="name">OOO</field>
+            <field name="sequence">30</field>
+        </record>
+        <record id="lookup_room_display_status_occupied" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_room_display_status"/>
+            <field name="code">occupied</field>
+            <field name="name">Terisi</field>
+            <field name="sequence">40</field>
+        </record>
+        <record id="lookup_type_folio_state" model="mai.lookup.type">
+            <field name="name">Status folio</field>
+            <field name="code">folio.state</field>
+        </record>
+        <record id="lookup_folio_state_open" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_folio_state"/>
+            <field name="code">open</field>
+            <field name="name">Terbuka</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="lookup_folio_state_paid" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_folio_state"/>
+            <field name="code">paid</field>
+            <field name="name">Lunas</field>
+            <field name="sequence">20</field>
+        </record>
+        <record id="lookup_folio_state_cancelled" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_folio_state"/>
+            <field name="code">cancelled</field>
+            <field name="name">Dibatalkan</field>
+            <field name="sequence">30</field>
+        </record>
+        <record id="lookup_type_folio_line_type" model="mai.lookup.type">
+            <field name="name">Jenis baris folio</field>
+            <field name="code">folio.line_type</field>
+        </record>
+        <record id="lookup_folio_line_type_charge" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_folio_line_type"/>
+            <field name="code">charge</field>
+            <field name="name">Tagihan</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="lookup_folio_line_type_payment" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_folio_line_type"/>
+            <field name="code">payment</field>
+            <field name="name">Pembayaran</field>
+            <field name="sequence">20</field>
+        </record>
+        <record id="lookup_folio_line_type_discount" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_folio_line_type"/>
+            <field name="code">discount</field>
+            <field name="name">Diskon</field>
+            <field name="sequence">30</field>
+        </record>
+        <record id="lookup_type_ticket_priority" model="mai.lookup.type">
+            <field name="name">Prioritas tiket</field>
+            <field name="code">ticket.priority</field>
+        </record>
+        <record id="lookup_ticket_priority_low" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_ticket_priority"/>
+            <field name="code">low</field>
+            <field name="name">Rendah</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="lookup_ticket_priority_medium" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_ticket_priority"/>
+            <field name="code">medium</field>
+            <field name="name">Sedang</field>
+            <field name="sequence">20</field>
+        </record>
+        <record id="lookup_ticket_priority_high" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_ticket_priority"/>
+            <field name="code">high</field>
+            <field name="name">Tinggi</field>
+            <field name="sequence">30</field>
+        </record>
+        <record id="lookup_ticket_priority_urgent" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_ticket_priority"/>
+            <field name="code">urgent</field>
+            <field name="name">Mendesak</field>
+            <field name="sequence">40</field>
+        </record>
+        <record id="lookup_type_ticket_status" model="mai.lookup.type">
+            <field name="name">Status tiket</field>
+            <field name="code">ticket.status</field>
+        </record>
+        <record id="lookup_ticket_status_open" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_ticket_status"/>
+            <field name="code">open</field>
+            <field name="name">Terbuka</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="lookup_ticket_status_in_progress" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_ticket_status"/>
+            <field name="code">in_progress</field>
+            <field name="name">Diproses</field>
+            <field name="sequence">20</field>
+        </record>
+        <record id="lookup_ticket_status_resolved" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_ticket_status"/>
+            <field name="code">resolved</field>
+            <field name="name">Selesai</field>
+            <field name="sequence">30</field>
+        </record>
+        <record id="lookup_ticket_status_closed" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_ticket_status"/>
+            <field name="code">closed</field>
+            <field name="name">Ditutup</field>
+            <field name="sequence">40</field>
+        </record>
+        <record id="lookup_type_ticket_sla_state" model="mai.lookup.type">
+            <field name="name">Status SLA tiket</field>
+            <field name="code">ticket.sla_state</field>
+        </record>
+        <record id="lookup_ticket_sla_state_ok" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_ticket_sla_state"/>
+            <field name="code">ok</field>
+            <field name="name">Sesuai target</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="lookup_ticket_sla_state_warn" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_ticket_sla_state"/>
+            <field name="code">warn</field>
+            <field name="name">Berisiko</field>
+            <field name="sequence">20</field>
+        </record>
+        <record id="lookup_ticket_sla_state_late" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_ticket_sla_state"/>
+            <field name="code">late</field>
+            <field name="name">Terlambat</field>
+            <field name="sequence">30</field>
+        </record>
+        <record id="lookup_type_ticket_author_type" model="mai.lookup.type">
+            <field name="name">Jenis penulis pesan</field>
+            <field name="code">ticket.author_type</field>
+        </record>
+        <record id="lookup_ticket_author_type_guest" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_ticket_author_type"/>
+            <field name="code">guest</field>
+            <field name="name">Tamu</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="lookup_ticket_author_type_agent" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_ticket_author_type"/>
+            <field name="code">agent</field>
+            <field name="name">Staf</field>
+            <field name="sequence">20</field>
+        </record>
+        <record id="lookup_ticket_author_type_system" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_ticket_author_type"/>
+            <field name="code">system</field>
+            <field name="name">Sistem</field>
+            <field name="sequence">30</field>
+        </record>
+        <record id="lookup_type_loyalty_transaction_type" model="mai.lookup.type">
+            <field name="name">Jenis mutasi loyalitas</field>
+            <field name="code">loyalty.transaction_type</field>
+        </record>
+        <record id="lookup_loyalty_transaction_type_earn" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_loyalty_transaction_type"/>
+            <field name="code">earn</field>
+            <field name="name">Perolehan</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="lookup_loyalty_transaction_type_redeem" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_loyalty_transaction_type"/>
+            <field name="code">redeem</field>
+            <field name="name">Penukaran</field>
+            <field name="sequence">20</field>
+        </record>
+        <record id="lookup_loyalty_transaction_type_adjustment" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_loyalty_transaction_type"/>
+            <field name="code">adjustment</field>
+            <field name="name">Penyesuaian</field>
+            <field name="sequence">30</field>
+        </record>
+        <record id="lookup_loyalty_transaction_type_bonus" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_loyalty_transaction_type"/>
+            <field name="code">bonus</field>
+            <field name="name">Bonus</field>
+            <field name="sequence">40</field>
+        </record>
+    </data>
+</odoo>

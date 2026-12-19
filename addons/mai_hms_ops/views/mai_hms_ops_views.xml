@@ -1,0 +1,788 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="view_mai_housekeeping_task_list" model="ir.ui.view">
+            <field name="name">mai.housekeeping.task.list</field>
+            <field name="model">mai.housekeeping.task</field>
+            <field name="arch" type="xml">
+                <list string="Tugas Tata Graha">
+                    <field name="room_id"/>
+                    <field name="task_type"/>
+                    <field name="priority_id"/>
+                    <field name="attendant_id"/>
+                    <field name="due_at"/>
+                    <field name="state_id"/>
+                    <field name="notes"/>
+                </list>
+            </field>
+        </record>
+        <record id="view_mai_housekeeping_task_form" model="ir.ui.view">
+            <field name="name">mai.housekeeping.task.form</field>
+            <field name="model">mai.housekeeping.task</field>
+            <field name="arch" type="xml">
+                <form string="Tugas Tata Graha">
+                    <sheet>
+                        <group>
+                            <group>
+                                <field name="property_id"/>
+                                <field name="room_id"/>
+                                <field name="task_type"/>
+                                <field name="priority_id"/>
+                                <field name="attendant_id"/>
+                            </group>
+                            <group>
+                                <field name="due_at"/>
+                                <field name="state_id"/>
+                                <field name="duration_minutes"/>
+                            </group>
+                        </group>
+                        <group string="Catatan">
+                            <field name="notes" nolabel="1"/>
+                        </group>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+        <record id="action_mai_housekeeping_task" model="ir.actions.act_window">
+            <field name="name">Tugas Tata Graha</field>
+            <field name="res_model">mai.housekeeping.task</field>
+            <field name="view_mode">list,form</field>
+        </record>
+
+        <record id="view_mai_housekeeping_staff_list" model="ir.ui.view">
+            <field name="name">mai.housekeeping.staff.list</field>
+            <field name="model">mai.housekeeping.staff</field>
+            <field name="arch" type="xml">
+                <list string="Petugas Tata Graha">
+                    <field name="name"/>
+                    <field name="role"/>
+                    <field name="done_today"/>
+                    <field name="assigned_today"/>
+                    <field name="active"/>
+                </list>
+            </field>
+        </record>
+        <record id="action_mai_housekeeping_staff" model="ir.actions.act_window">
+            <field name="name">Petugas Tata Graha</field>
+            <field name="res_model">mai.housekeeping.staff</field>
+            <field name="view_mode">list,form</field>
+        </record>
+
+        <record id="view_mai_housekeeping_inspection_list" model="ir.ui.view">
+            <field name="name">mai.housekeeping.inspection.list</field>
+            <field name="model">mai.housekeeping.inspection</field>
+            <field name="arch" type="xml">
+                <list string="Inspeksi Tata Graha">
+                    <field name="room_id"/>
+                    <field name="inspector_name"/>
+                    <field name="result_id"/>
+                    <field name="duration_minutes"/>
+                    <field name="inspected_at"/>
+                </list>
+            </field>
+        </record>
+        <record id="action_mai_housekeeping_inspection" model="ir.actions.act_window">
+            <field name="name">Inspeksi Tata Graha</field>
+            <field name="res_model">mai.housekeeping.inspection</field>
+            <field name="view_mode">list,form</field>
+        </record>
+
+        <record id="view_mai_linen_level_list" model="ir.ui.view">
+            <field name="name">mai.linen.level.list</field>
+            <field name="model">mai.linen.level</field>
+            <field name="arch" type="xml">
+                <list string="Linen &amp; Amenitas">
+                    <field name="name"/>
+                    <field name="level_percent"/>
+                    <field name="color_id"/>
+                    <field name="sequence"/>
+                </list>
+            </field>
+        </record>
+        <record id="action_mai_linen_level" model="ir.actions.act_window">
+            <field name="name">Linen &amp; Amenitas</field>
+            <field name="res_model">mai.linen.level</field>
+            <field name="view_mode">list,form</field>
+        </record>
+
+        <menuitem id="menu_mai_housekeeping" name="Tata Graha" parent="mai_hms.menu_mai_hms_root" sequence="60"/>
+        <menuitem id="menu_mai_housekeeping_task" name="Papan Tugas" parent="menu_mai_housekeeping" action="action_mai_housekeeping_task" sequence="10"/>
+        <menuitem id="menu_mai_housekeeping_staff" name="Petugas" parent="menu_mai_housekeeping" action="action_mai_housekeeping_staff" sequence="20"/>
+        <menuitem id="menu_mai_housekeeping_inspection" name="Inspeksi" parent="menu_mai_housekeeping" action="action_mai_housekeeping_inspection" sequence="30"/>
+        <menuitem id="menu_mai_housekeeping_linen" name="Linen &amp; Amenitas" parent="menu_mai_housekeeping" action="action_mai_linen_level" sequence="40"/>
+
+        <record id="view_mai_web_metric_list" model="ir.ui.view">
+            <field name="name">mai.web.metric.list</field>
+            <field name="model">mai.web.metric</field>
+            <field name="arch" type="xml">
+                <list string="Metrik Situs Web">
+                    <field name="name"/>
+                    <field name="period_label"/>
+                    <field name="sessions"/>
+                    <field name="conversion_rate"/>
+                    <field name="direct_revenue"/>
+                    <field name="direct_adr"/>
+                    <field name="active"/>
+                </list>
+            </field>
+        </record>
+        <record id="view_mai_web_metric_form" model="ir.ui.view">
+            <field name="name">mai.web.metric.form</field>
+            <field name="model">mai.web.metric</field>
+            <field name="arch" type="xml">
+                <form string="Metrik Situs Web">
+                    <sheet>
+                        <group>
+                            <group>
+                                <field name="property_id"/>
+                                <field name="name"/>
+                                <field name="period_label"/>
+                                <field name="sessions"/>
+                                <field name="conversion_rate"/>
+                                <field name="direct_revenue"/>
+                                <field name="direct_adr"/>
+                            </group>
+                            <group>
+                                <field name="mobile_share"/>
+                                <field name="avg_wait_days"/>
+                                <field name="returning_share"/>
+                                <field name="direct_channel_share"/>
+                                <field name="direct_channel_delta"/>
+                                <field name="active"/>
+                            </group>
+                        </group>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+        <record id="action_mai_web_metric" model="ir.actions.act_window">
+            <field name="name">Metrik Situs Web</field>
+            <field name="res_model">mai.web.metric</field>
+            <field name="view_mode">list,form</field>
+        </record>
+
+        <record id="view_mai_web_channel_list" model="ir.ui.view">
+            <field name="name">mai.web.channel.list</field>
+            <field name="model">mai.web.channel</field>
+            <field name="arch" type="xml">
+                <list string="Bauran Kanal">
+                    <field name="name"/>
+                    <field name="subtitle"/>
+                    <field name="share_percent"/>
+                    <field name="icon"/>
+                    <field name="active"/>
+                </list>
+            </field>
+        </record>
+        <record id="action_mai_web_channel" model="ir.actions.act_window">
+            <field name="name">Bauran Kanal</field>
+            <field name="res_model">mai.web.channel</field>
+            <field name="view_mode">list,form</field>
+        </record>
+
+        <record id="view_mai_web_funnel_step_list" model="ir.ui.view">
+            <field name="name">mai.web.funnel.step.list</field>
+            <field name="model">mai.web.funnel.step</field>
+            <field name="arch" type="xml">
+                <list string="Corong Pemesanan">
+                    <field name="label"/>
+                    <field name="value"/>
+                    <field name="conversion_label"/>
+                    <field name="sequence"/>
+                </list>
+            </field>
+        </record>
+        <record id="action_mai_web_funnel" model="ir.actions.act_window">
+            <field name="name">Corong Pemesanan</field>
+            <field name="res_model">mai.web.funnel.step</field>
+            <field name="view_mode">list,form</field>
+        </record>
+
+        <record id="action_mai_direct_bookings" model="ir.actions.act_window">
+            <field name="name">Pemesanan Langsung</field>
+            <field name="res_model">mai.reservation</field>
+            <field name="view_mode">list,form</field>
+            <field name="domain">[('source_id.code', 'in', ['mobile', 'web'])]</field>
+        </record>
+
+        <menuitem id="menu_mai_web" name="Situs Web" parent="mai_hms.menu_mai_hms_root" sequence="70"/>
+        <menuitem id="menu_mai_web_metric" name="Metrik Situs" parent="menu_mai_web" action="action_mai_web_metric" sequence="10"/>
+        <menuitem id="menu_mai_web_channel" name="Bauran Kanal" parent="menu_mai_web" action="action_mai_web_channel" sequence="20"/>
+        <menuitem id="menu_mai_web_funnel" name="Corong Pemesanan" parent="menu_mai_web" action="action_mai_web_funnel" sequence="30"/>
+        <menuitem id="menu_mai_direct_bookings" name="Pemesanan Langsung" parent="menu_mai_web" action="action_mai_direct_bookings" sequence="40"/>
+
+        <record id="view_mai_loyalty_tier_list" model="ir.ui.view">
+            <field name="name">mai.loyalty.tier.list</field>
+            <field name="model">mai.loyalty.tier</field>
+            <field name="arch" type="xml">
+                <list string="Tingkat Keanggotaan">
+                    <field name="name"/>
+                    <field name="label"/>
+                    <field name="earn_text"/>
+                    <field name="benefits"/>
+                    <field name="active"/>
+                </list>
+            </field>
+        </record>
+        <record id="view_mai_loyalty_tier_form" model="ir.ui.view">
+            <field name="name">mai.loyalty.tier.form</field>
+            <field name="model">mai.loyalty.tier</field>
+            <field name="arch" type="xml">
+                <form string="Tingkat Keanggotaan">
+                    <sheet>
+                        <group>
+                            <group>
+                                <field name="property_id"/>
+                                <field name="name"/>
+                                <field name="tier_key"/>
+                                <field name="label"/>
+                                <field name="icon"/>
+                                <field name="sequence"/>
+                                <field name="active"/>
+                            </group>
+                            <group>
+                                <field name="earn_text"/>
+                                <field name="benefits"/>
+                            </group>
+                        </group>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+        <record id="action_mai_loyalty_tier" model="ir.actions.act_window">
+            <field name="name">Tingkat Keanggotaan</field>
+            <field name="res_model">mai.loyalty.tier</field>
+            <field name="view_mode">list,form</field>
+        </record>
+
+        <record id="view_mai_loyalty_campaign_list" model="ir.ui.view">
+            <field name="name">mai.loyalty.campaign.list</field>
+            <field name="model">mai.loyalty.campaign</field>
+            <field name="arch" type="xml">
+                <list string="Kampanye Loyalitas">
+                    <field name="name"/>
+                    <field name="description"/>
+                    <field name="stat"/>
+                    <field name="trend"/>
+                    <field name="active"/>
+                </list>
+            </field>
+        </record>
+        <record id="view_mai_loyalty_campaign_form" model="ir.ui.view">
+            <field name="name">mai.loyalty.campaign.form</field>
+            <field name="model">mai.loyalty.campaign</field>
+            <field name="arch" type="xml">
+                <form string="Kampanye Loyalitas">
+                    <sheet>
+                        <group>
+                            <group>
+                                <field name="property_id"/>
+                                <field name="name"/>
+                                <field name="icon"/>
+                                <field name="sequence"/>
+                                <field name="active"/>
+                            </group>
+                            <group>
+                                <field name="description"/>
+                                <field name="stat"/>
+                                <field name="trend"/>
+                            </group>
+                        </group>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+        <record id="action_mai_loyalty_campaign" model="ir.actions.act_window">
+            <field name="name">Kampanye Loyalitas</field>
+            <field name="res_model">mai.loyalty.campaign</field>
+            <field name="view_mode">list,form</field>
+        </record>
+
+        <menuitem id="menu_mai_loyalty" name="Keanggotaan" parent="mai_hms.menu_mai_hms_root" sequence="80"/>
+        <menuitem id="menu_mai_loyalty_tier" name="Tingkat" parent="menu_mai_loyalty" action="action_mai_loyalty_tier" sequence="10"/>
+        <menuitem id="menu_mai_loyalty_campaign" name="Kampanye" parent="menu_mai_loyalty" action="action_mai_loyalty_campaign" sequence="20"/>
+
+        <record id="view_mai_finance_metric_list" model="ir.ui.view">
+            <field name="name">mai.finance.metric.list</field>
+            <field name="model">mai.finance.metric</field>
+            <field name="arch" type="xml">
+                <list string="Ringkasan Keuangan">
+                    <field name="name"/>
+                    <field name="cash_balance"/>
+                    <field name="receivables_total"/>
+                    <field name="payables_due_total"/>
+                    <field name="active"/>
+                </list>
+            </field>
+        </record>
+        <record id="action_mai_finance_metric" model="ir.actions.act_window">
+            <field name="name">Ringkasan Keuangan</field>
+            <field name="res_model">mai.finance.metric</field>
+            <field name="view_mode">list</field>
+        </record>
+
+        <record id="view_mai_finance_invoice_list" model="ir.ui.view">
+            <field name="name">mai.finance.invoice.list</field>
+            <field name="model">mai.finance.invoice</field>
+            <field name="arch" type="xml">
+                <list string="Faktur Piutang">
+                    <field name="name"/>
+                    <field name="partner_id"/>
+                    <field name="date"/>
+                    <field name="due_date"/>
+                    <field name="amount"/>
+                    <field name="status_id"/>
+                    <field name="aging"/>
+                </list>
+            </field>
+        </record>
+        <record id="action_mai_finance_invoice" model="ir.actions.act_window">
+            <field name="name">Faktur Piutang</field>
+            <field name="res_model">mai.finance.invoice</field>
+            <field name="view_mode">list</field>
+        </record>
+
+        <record id="view_mai_finance_bill_list" model="ir.ui.view">
+            <field name="name">mai.finance.bill.list</field>
+            <field name="model">mai.finance.bill</field>
+            <field name="arch" type="xml">
+                <list string="Tagihan Utang">
+                    <field name="name"/>
+                    <field name="partner_id"/>
+                    <field name="category"/>
+                    <field name="date"/>
+                    <field name="due_date"/>
+                    <field name="amount"/>
+                    <field name="status_id"/>
+                </list>
+            </field>
+        </record>
+        <record id="action_mai_finance_bill" model="ir.actions.act_window">
+            <field name="name">Tagihan Utang</field>
+            <field name="res_model">mai.finance.bill</field>
+            <field name="view_mode">list</field>
+        </record>
+
+        <record id="view_mai_finance_pnl_row_list" model="ir.ui.view">
+            <field name="name">mai.finance.pnl.row.list</field>
+            <field name="model">mai.finance.pnl.row</field>
+            <field name="arch" type="xml">
+                <list string="Laba Rugi">
+                    <field name="sequence"/>
+                    <field name="label"/>
+                    <field name="actual"/>
+                    <field name="budget"/>
+                    <field name="is_section"/>
+                    <field name="is_total"/>
+                </list>
+            </field>
+        </record>
+        <record id="action_mai_finance_pnl_row" model="ir.actions.act_window">
+            <field name="name">Laba Rugi</field>
+            <field name="res_model">mai.finance.pnl.row</field>
+            <field name="view_mode">list</field>
+        </record>
+
+        <record id="view_mai_finance_budget_row_list" model="ir.ui.view">
+            <field name="name">mai.finance.budget.row.list</field>
+            <field name="model">mai.finance.budget.row</field>
+            <field name="arch" type="xml">
+                <list string="Anggaran">
+                    <field name="sequence"/>
+                    <field name="label"/>
+                    <field name="actual"/>
+                    <field name="budget"/>
+                </list>
+            </field>
+        </record>
+        <record id="action_mai_finance_budget_row" model="ir.actions.act_window">
+            <field name="name">Anggaran</field>
+            <field name="res_model">mai.finance.budget.row</field>
+            <field name="view_mode">list</field>
+        </record>
+
+        <record id="view_mai_finance_close_item_list" model="ir.ui.view">
+            <field name="name">mai.finance.close.item.list</field>
+            <field name="model">mai.finance.close.item</field>
+            <field name="arch" type="xml">
+                <list string="Tutup Buku">
+                    <field name="sequence"/>
+                    <field name="name"/>
+                    <field name="state_id"/>
+                    <field name="when_label"/>
+                </list>
+            </field>
+        </record>
+        <record id="action_mai_finance_close_item" model="ir.actions.act_window">
+            <field name="name">Tutup Buku</field>
+            <field name="res_model">mai.finance.close.item</field>
+            <field name="view_mode">list</field>
+        </record>
+
+        <record id="view_mai_finance_aging_bucket_list" model="ir.ui.view">
+            <field name="name">mai.finance.aging.bucket.list</field>
+            <field name="model">mai.finance.aging.bucket</field>
+            <field name="arch" type="xml">
+                <list string="Umur Piutang">
+                    <field name="sequence"/>
+                    <field name="label"/>
+                    <field name="amount"/>
+                    <field name="color"/>
+                </list>
+            </field>
+        </record>
+        <record id="action_mai_finance_aging_bucket" model="ir.actions.act_window">
+            <field name="name">Umur Piutang</field>
+            <field name="res_model">mai.finance.aging.bucket</field>
+            <field name="view_mode">list</field>
+        </record>
+
+        <menuitem id="menu_mai_finance" name="Akuntansi &amp; Keuangan" parent="mai_hms.menu_mai_hms_root" sequence="90"/>
+        <menuitem id="menu_mai_finance_metric" name="Ringkasan" parent="menu_mai_finance" action="action_mai_finance_metric" sequence="10"/>
+        <menuitem id="menu_mai_finance_invoice" name="Faktur" parent="menu_mai_finance" action="action_mai_finance_invoice" sequence="20"/>
+        <menuitem id="menu_mai_finance_bill" name="Tagihan" parent="menu_mai_finance" action="action_mai_finance_bill" sequence="30"/>
+        <menuitem id="menu_mai_finance_pnl" name="Laba Rugi" parent="menu_mai_finance" action="action_mai_finance_pnl_row" sequence="40"/>
+        <menuitem id="menu_mai_finance_budget" name="Anggaran" parent="menu_mai_finance" action="action_mai_finance_budget_row" sequence="50"/>
+        <menuitem id="menu_mai_finance_close" name="Tutup Buku" parent="menu_mai_finance" action="action_mai_finance_close_item" sequence="60"/>
+        <menuitem id="menu_mai_finance_aging" name="Umur Piutang" parent="menu_mai_finance" action="action_mai_finance_aging_bucket" sequence="70"/>
+
+        <record id="view_mai_inventory_item_list" model="ir.ui.view">
+            <field name="name">mai.inventory.item.list</field>
+            <field name="model">mai.inventory.item</field>
+            <field name="arch" type="xml">
+                <list string="Item Inventaris">
+                    <field name="name"/>
+                    <field name="code"/>
+                    <field name="product_id"/>
+                    <field name="category"/>
+                    <field name="on_hand"/>
+                    <field name="par"/>
+                    <field name="unit"/>
+                </list>
+            </field>
+        </record>
+        <record id="action_mai_inventory_item" model="ir.actions.act_window">
+            <field name="name">Item Inventaris</field>
+            <field name="res_model">mai.inventory.item</field>
+            <field name="view_mode">list</field>
+        </record>
+
+        <record id="view_mai_inventory_purchase_list" model="ir.ui.view">
+            <field name="name">mai.inventory.purchase.list</field>
+            <field name="model">mai.inventory.purchase</field>
+            <field name="arch" type="xml">
+                <list string="Pesanan Pembelian">
+                    <field name="name"/>
+                    <field name="vendor_id"/>
+                    <field name="category"/>
+                    <field name="total"/>
+                    <field name="progress"/>
+                    <field name="status_id"/>
+                    <field name="eta_date"/>
+                </list>
+            </field>
+        </record>
+        <record id="action_mai_inventory_purchase" model="ir.actions.act_window">
+            <field name="name">Pesanan Pembelian</field>
+            <field name="res_model">mai.inventory.purchase</field>
+            <field name="view_mode">list</field>
+        </record>
+
+        <record id="view_mai_inventory_usage_list" model="ir.ui.view">
+            <field name="name">mai.inventory.usage.list</field>
+            <field name="model">mai.inventory.usage</field>
+            <field name="arch" type="xml">
+                <list string="Pemakaian per Outlet">
+                    <field name="sequence"/>
+                    <field name="name"/>
+                    <field name="share_percent"/>
+                    <field name="color"/>
+                </list>
+            </field>
+        </record>
+        <record id="action_mai_inventory_usage" model="ir.actions.act_window">
+            <field name="name">Pemakaian per Outlet</field>
+            <field name="res_model">mai.inventory.usage</field>
+            <field name="view_mode">list</field>
+        </record>
+
+        <record id="view_mai_inventory_metric_list" model="ir.ui.view">
+            <field name="name">mai.inventory.metric.list</field>
+            <field name="model">mai.inventory.metric</field>
+            <field name="arch" type="xml">
+                <list string="Ringkasan Inventaris">
+                    <field name="name"/>
+                    <field name="stock_value"/>
+                    <field name="stock_variance_percent"/>
+                    <field name="active"/>
+                </list>
+            </field>
+        </record>
+        <record id="action_mai_inventory_metric" model="ir.actions.act_window">
+            <field name="name">Ringkasan Inventaris</field>
+            <field name="res_model">mai.inventory.metric</field>
+            <field name="view_mode">list</field>
+        </record>
+
+        <menuitem id="menu_mai_inventory" name="Inventaris" parent="mai_hms.menu_mai_hms_root" sequence="100"/>
+        <menuitem id="menu_mai_inventory_item" name="Item" parent="menu_mai_inventory" action="action_mai_inventory_item" sequence="10"/>
+        <menuitem id="menu_mai_inventory_purchase" name="Pesanan Pembelian" parent="menu_mai_inventory" action="action_mai_inventory_purchase" sequence="20"/>
+        <menuitem id="menu_mai_inventory_usage" name="Pemakaian" parent="menu_mai_inventory" action="action_mai_inventory_usage" sequence="40"/>
+        <menuitem id="menu_mai_inventory_metric" name="Ringkasan" parent="menu_mai_inventory" action="action_mai_inventory_metric" sequence="50"/>
+
+        <record id="view_mai_hr_employee_list" model="ir.ui.view">
+            <field name="name">mai.hr.employee.list</field>
+            <field name="model">mai.hr.employee</field>
+            <field name="arch" type="xml">
+                <list string="Karyawan">
+                    <field name="name"/>
+                    <field name="role"/>
+                    <field name="department"/>
+                    <field name="active"/>
+                </list>
+            </field>
+        </record>
+        <record id="action_mai_hr_employee" model="ir.actions.act_window">
+            <field name="name">Karyawan</field>
+            <field name="res_model">mai.hr.employee</field>
+            <field name="view_mode">list</field>
+        </record>
+
+        <record id="view_mai_hr_attendance_list" model="ir.ui.view">
+            <field name="name">mai.hr.attendance.list</field>
+            <field name="model">mai.hr.attendance</field>
+            <field name="arch" type="xml">
+                <list string="Kehadiran">
+                    <field name="employee_id"/>
+                    <field name="date"/>
+                    <field name="check_in"/>
+                    <field name="status"/>
+                </list>
+            </field>
+        </record>
+        <record id="action_mai_hr_attendance" model="ir.actions.act_window">
+            <field name="name">Kehadiran</field>
+            <field name="res_model">mai.hr.attendance</field>
+            <field name="view_mode">list</field>
+        </record>
+
+        <record id="view_mai_hr_leave_list" model="ir.ui.view">
+            <field name="name">mai.hr.leave.list</field>
+            <field name="model">mai.hr.leave</field>
+            <field name="arch" type="xml">
+                <list string="Cuti">
+                    <field name="name"/>
+                    <field name="department"/>
+                    <field name="leave_type"/>
+                    <field name="date_range"/>
+                </list>
+            </field>
+        </record>
+        <record id="action_mai_hr_leave" model="ir.actions.act_window">
+            <field name="name">Cuti</field>
+            <field name="res_model">mai.hr.leave</field>
+            <field name="view_mode">list</field>
+        </record>
+
+        <record id="view_mai_hr_shift_list" model="ir.ui.view">
+            <field name="name">mai.hr.shift.list</field>
+            <field name="model">mai.hr.shift</field>
+            <field name="arch" type="xml">
+                <list string="Shift">
+                    <field name="sequence"/>
+                    <field name="name"/>
+                    <field name="time_label"/>
+                    <field name="count"/>
+                    <field name="pct"/>
+                </list>
+            </field>
+        </record>
+        <record id="action_mai_hr_shift" model="ir.actions.act_window">
+            <field name="name">Shift</field>
+            <field name="res_model">mai.hr.shift</field>
+            <field name="view_mode">list</field>
+        </record>
+
+        <record id="view_mai_hr_open_role_list" model="ir.ui.view">
+            <field name="name">mai.hr.open.role.list</field>
+            <field name="model">mai.hr.open.role</field>
+            <field name="arch" type="xml">
+                <list string="Rekrutmen">
+                    <field name="role"/>
+                    <field name="department"/>
+                    <field name="openings"/>
+                    <field name="stage_id"/>
+                    <field name="days_open"/>
+                </list>
+            </field>
+        </record>
+        <record id="action_mai_hr_open_role" model="ir.actions.act_window">
+            <field name="name">Rekrutmen</field>
+            <field name="res_model">mai.hr.open.role</field>
+            <field name="view_mode">list</field>
+        </record>
+
+        <record id="view_mai_hr_payroll_item_list" model="ir.ui.view">
+            <field name="name">mai.hr.payroll.item.list</field>
+            <field name="model">mai.hr.payroll.item</field>
+            <field name="arch" type="xml">
+                <list string="Penggajian">
+                    <field name="sequence"/>
+                    <field name="name"/>
+                    <field name="state_id"/>
+                    <field name="when_label"/>
+                </list>
+            </field>
+        </record>
+        <record id="action_mai_hr_payroll_item" model="ir.actions.act_window">
+            <field name="name">Penggajian</field>
+            <field name="res_model">mai.hr.payroll.item</field>
+            <field name="view_mode">list</field>
+        </record>
+
+        <record id="view_mai_hr_department_list" model="ir.ui.view">
+            <field name="name">mai.hr.department.list</field>
+            <field name="model">mai.hr.department</field>
+            <field name="arch" type="xml">
+                <list string="Departemen">
+                    <field name="sequence"/>
+                    <field name="name"/>
+                    <field name="headcount"/>
+                </list>
+            </field>
+        </record>
+        <record id="action_mai_hr_department" model="ir.actions.act_window">
+            <field name="name">Departemen</field>
+            <field name="res_model">mai.hr.department</field>
+            <field name="view_mode">list</field>
+        </record>
+
+        <record id="view_mai_hr_metric_list" model="ir.ui.view">
+            <field name="name">mai.hr.metric.list</field>
+            <field name="model">mai.hr.metric</field>
+            <field name="arch" type="xml">
+                <list string="Ringkasan SDM">
+                    <field name="name"/>
+                    <field name="front_line_count"/>
+                    <field name="payroll_readiness"/>
+                    <field name="shift_coverage"/>
+                    <field name="active"/>
+                </list>
+            </field>
+        </record>
+        <record id="action_mai_hr_metric" model="ir.actions.act_window">
+            <field name="name">Ringkasan SDM</field>
+            <field name="res_model">mai.hr.metric</field>
+            <field name="view_mode">list</field>
+        </record>
+
+        <menuitem id="menu_mai_hr" name="SDM &amp; HRD" parent="mai_hms.menu_mai_hms_root" sequence="110"/>
+        <menuitem id="menu_mai_hr_employee" name="Karyawan" parent="menu_mai_hr" action="action_mai_hr_employee" sequence="10"/>
+        <menuitem id="menu_mai_hr_attendance" name="Kehadiran" parent="menu_mai_hr" action="action_mai_hr_attendance" sequence="20"/>
+        <menuitem id="menu_mai_hr_leave" name="Cuti" parent="menu_mai_hr" action="action_mai_hr_leave" sequence="30"/>
+        <menuitem id="menu_mai_hr_shift" name="Shift" parent="menu_mai_hr" action="action_mai_hr_shift" sequence="40"/>
+        <menuitem id="menu_mai_hr_open_role" name="Rekrutmen" parent="menu_mai_hr" action="action_mai_hr_open_role" sequence="50"/>
+        <menuitem id="menu_mai_hr_payroll" name="Penggajian" parent="menu_mai_hr" action="action_mai_hr_payroll_item" sequence="60"/>
+        <menuitem id="menu_mai_hr_department" name="Departemen" parent="menu_mai_hr" action="action_mai_hr_department" sequence="70"/>
+        <menuitem id="menu_mai_hr_metric" name="Ringkasan" parent="menu_mai_hr" action="action_mai_hr_metric" sequence="80"/>
+
+        <record id="view_mai_report_definition_list" model="ir.ui.view">
+            <field name="name">mai.report.definition.list</field>
+            <field name="model">mai.report.definition</field>
+            <field name="arch" type="xml">
+                <list string="Definisi Laporan">
+                    <field name="name"/>
+                    <field name="schedule"/>
+                    <field name="tag"/>
+                    <field name="active"/>
+                </list>
+            </field>
+        </record>
+        <record id="action_mai_report_definition" model="ir.actions.act_window">
+            <field name="name">Definisi Laporan</field>
+            <field name="res_model">mai.report.definition</field>
+            <field name="view_mode">list</field>
+        </record>
+
+        <record id="view_mai_report_metric_list" model="ir.ui.view">
+            <field name="name">mai.report.metric.list</field>
+            <field name="model">mai.report.metric</field>
+            <field name="arch" type="xml">
+                <list string="Ringkasan Laporan">
+                    <field name="name"/>
+                    <field name="scheduled_count"/>
+                    <field name="exports_month"/>
+                    <field name="freshness_minutes"/>
+                    <field name="last_refresh_label"/>
+                    <field name="active"/>
+                </list>
+            </field>
+        </record>
+        <record id="action_mai_report_metric" model="ir.actions.act_window">
+            <field name="name">Ringkasan Laporan</field>
+            <field name="res_model">mai.report.metric</field>
+            <field name="view_mode">list</field>
+        </record>
+
+        <record id="view_mai_report_forecast_list" model="ir.ui.view">
+            <field name="name">mai.report.forecast.list</field>
+            <field name="model">mai.report.forecast</field>
+            <field name="arch" type="xml">
+                <list string="Proyeksi Hunian">
+                    <field name="sequence"/>
+                    <field name="day_label"/>
+                    <field name="date_label"/>
+                    <field name="occupancy_percent"/>
+                </list>
+            </field>
+        </record>
+        <record id="action_mai_report_forecast" model="ir.actions.act_window">
+            <field name="name">Proyeksi Hunian</field>
+            <field name="res_model">mai.report.forecast</field>
+            <field name="view_mode">list</field>
+        </record>
+
+        <record id="view_mai_report_heatmap_cell_list" model="ir.ui.view">
+            <field name="name">mai.report.heatmap.cell.list</field>
+            <field name="model">mai.report.heatmap.cell</field>
+            <field name="arch" type="xml">
+                <list string="Peta Panas Hunian">
+                    <field name="sequence"/>
+                    <field name="level"/>
+                </list>
+            </field>
+        </record>
+        <record id="action_mai_report_heatmap_cell" model="ir.actions.act_window">
+            <field name="name">Peta Panas Hunian</field>
+            <field name="res_model">mai.report.heatmap.cell</field>
+            <field name="view_mode">list</field>
+        </record>
+
+        <record id="view_mai_report_pace_list" model="ir.ui.view">
+            <field name="name">mai.report.pace.list</field>
+            <field name="model">mai.report.pace</field>
+            <field name="arch" type="xml">
+                <list string="Laju terhadap Anggaran">
+                    <field name="sequence"/>
+                    <field name="label"/>
+                    <field name="actual_label"/>
+                    <field name="budget_label"/>
+                    <field name="variance_label"/>
+                    <field name="status_id"/>
+                </list>
+            </field>
+        </record>
+        <record id="action_mai_report_pace" model="ir.actions.act_window">
+            <field name="name">Laju terhadap Anggaran</field>
+            <field name="res_model">mai.report.pace</field>
+            <field name="view_mode">list</field>
+        </record>
+
+        <menuitem id="menu_mai_reports" name="Laporan &amp; Wawasan" parent="mai_hms.menu_mai_hms_root" sequence="120"/>
+        <menuitem id="menu_mai_report_definition" name="Definisi Laporan" parent="menu_mai_reports" action="action_mai_report_definition" sequence="10"/>
+        <menuitem id="menu_mai_report_metric" name="Ringkasan" parent="menu_mai_reports" action="action_mai_report_metric" sequence="20"/>
+        <menuitem id="menu_mai_report_forecast" name="Proyeksi Hunian" parent="menu_mai_reports" action="action_mai_report_forecast" sequence="30"/>
+        <menuitem id="menu_mai_report_heatmap" name="Peta Panas" parent="menu_mai_reports" action="action_mai_report_heatmap_cell" sequence="40"/>
+        <menuitem id="menu_mai_report_pace" name="Laju Anggaran" parent="menu_mai_reports" action="action_mai_report_pace" sequence="50"/>
+    </data>
+</odoo>

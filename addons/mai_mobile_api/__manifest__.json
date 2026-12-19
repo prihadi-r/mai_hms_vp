@@ -1,0 +1,19 @@
+{
+  "name": "M-AI Mobile API",
+  "summary": "REST/JSON API untuk aplikasi Android M-AI HMS (Odoo 18).",
+  "description": "\nM-AI Mobile API\n===============\nAPI REST/JSON berversi di bawah /api/v1 untuk aplikasi Android M-AI HMS.\nAutentikasi memakai Bearer token; aturan bisnis berada di addon mai_hms.\n    ",
+  "author": "M-AI Solution",
+  "website": "https://m-ai-hms.example",
+  "category": "Hospitality",
+  "version": "18.0.1.0.0",
+  "license": "LGPL-3",
+  "depends": [
+    "mai_hms"
+  ],
+  "data": [
+    "security/ir.model.access.csv"
+  ],
+  "application": false,
+  "installable": true,
+  "auto_install": false
+}

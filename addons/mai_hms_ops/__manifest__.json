@@ -1,0 +1,23 @@
+{
+  "name": "M-AI HMS Operations Data",
+  "summary": "Data operasional backoffice M-AI HMS: tata graha, situs web, dan loyalitas lanjutan.",
+  "description": "\nM-AI HMS Operations Data\n========================\nModel data operasional untuk layar backoffice M-AI HMS di luar inti kantor depan:\ntugas/petugas/inspeksi tata graha, linen & amenitas, metrik situs web, serta\nkampanye loyalitas. Modul ini bergantung pada `mai_hms`.\n    ",
+  "author": "M-AI Solution",
+  "website": "https://m-ai-hms.example",
+  "category": "Hospitality",
+  "version": "18.0.1.0.0",
+  "license": "LGPL-3",
+  "depends": [
+    "mai_hms",
+    "stock"
+  ],
+  "data": [
+    "security/ir.model.access.csv",
+    "data/mai_hms_ops_lookup_data.xml",
+    "views/mai_hms_ops_views.xml"
+  ],
+  "post_init_hook": "post_init_hook",
+  "application": false,
+  "installable": true,
+  "auto_install": false
+}

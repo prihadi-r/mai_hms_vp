@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="M-AI HMS — antarmuka backoffice Odoo 18">
+  <title>M-AI HMS — Backoffice Odoo 18</title>
+  <link rel="icon" type="image/png" href="/mai_hms_web/static/description/icon.png">
+  <link rel="stylesheet" href="/mai_hms_web/static/src/backend/styles.css?v=20261219e">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" id="sidebar" aria-label="Navigasi utama">
+      <div class="brand-row">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 44 44" role="img">
+            <defs>
+              <linearGradient id="logoBg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#2C5D5C"/>
+                <stop offset="1" stop-color="#10383B"/>
+              </linearGradient>
+            </defs>
+            <rect width="44" height="44" rx="13" fill="url(#logoBg)"/>
+            <circle cx="22" cy="16" r="7" fill="#E6C88A"/>
+            <path d="M4 27.5c4.5-4.8 9.5-4.8 14 0s9.5 4.8 14 0 7-3.2 8-2.1" fill="none" stroke="#F6EFE3" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M7 34c3.7-3.8 7.5-3.8 11.2 0s7.5 3.8 11.2 0 6.3-3 8.6-1.4" fill="none" stroke="#A8C9C4" stroke-width="1.7" stroke-linecap="round" opacity=".85"/>
+          </svg>
+        </span>
+        <span class="brand-copy">
+          <span class="brand-name">M-AI</span>
+          <span class="brand-sub">HMS</span>
+        </span>
+      </div>
+
+      <button class="property-switch" type="button" data-action="property">
+        <span class="property-icon"><i data-lucide="building-2"></i></span>
+        <span class="property-copy">
+          <span class="property-name">Sagara Nusantara</span>
+          <span class="property-meta">Seminyak · 120 kamar</span>
+        </span>
+        <i data-lucide="chevrons-up-down" class="switch-caret"></i>
+      </button>
+
+      <nav class="nav" id="nav"></nav>
+
+      <div class="sidebar-foot">
+        <button class="side-utility" type="button" data-action="about">
+          <i data-lucide="info"></i><span>Tentang M-AI HMS</span>
+        </button>
+        <button class="side-utility" type="button" data-action="apps">
+          <i data-lucide="layout-grid"></i><span>Semua aplikasi Odoo</span>
+          <span class="side-kbd">⌘ K</span>
+        </button>
+        <div class="edition-card">
+          <div class="edition-top"><span class="edition-dot"></span> Odoo 18</div>
+          <div class="edition-copy">Dikelola oleh M-AI Solution · Produksi</div>
+        </div>
+      </div>
+    </aside>
+    <div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+    <div class="main">
+      <header class="topbar">
+        <button class="icon-btn menu-btn" type="button" data-action="menu" aria-label="Buka navigasi">
+          <i data-lucide="menu"></i>
+        </button>
+        <div class="crumbs">
+          <span class="crumb-root">M-AI HMS</span>
+          <i data-lucide="chevron-right"></i>
+          <span class="crumb-current" id="crumb-current">Pusat Kendali</span>
+        </div>
+        <button class="global-search" type="button" data-action="search">
+          <i data-lucide="search"></i>
+          <span>Cari reservasi, tamu, folio…</span>
+          <span class="search-kbd">⌘ K</span>
+        </button>
+        <div class="topbar-right">
+          <span class="live-chip"><span class="live-dot"></span>Langsung</span>
+          <button class="icon-btn has-dot" type="button" data-action="notifications" aria-label="Notifikasi">
+            <i data-lucide="bell"></i>
+          </button>
+          <button class="btn btn-primary btn-sm create-btn" type="button" data-action="new">
+            <i data-lucide="plus"></i><span>Baru</span>
+          </button>
+          <button class="avatar-btn" type="button" data-action="profile" aria-label="Profil Anda">
+            <span class="avatar" id="topbar-avatar">HMS</span>
+            <span class="avatar-copy"><strong id="topbar-user-name">Staf M-AI HMS</strong><small id="topbar-user-role">Backoffice</small></span>
+            <i data-lucide="chevron-down"></i>
+          </button>
+        </div>
+      </header>
+      <main id="view" class="content" tabindex="-1"></main>
+    </div>
+  </div>
+
+  <div id="overlay-root"></div>
+  <div id="toast-root" class="toast-root" aria-live="polite"></div>
+  <script src="/mai_hms_web/static/src/backend/vendor/lucide.min.js"></script>
+  <script src="/mai_hms_web/static/src/backend/app.js?v=20261219o"></script>
+</body>
+</html>

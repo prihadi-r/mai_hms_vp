@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="seq_mai_reservation" model="ir.sequence">
+            <field name="name">Reservasi M-AI HMS</field>
+            <field name="code">mai.reservation</field>
+            <field name="prefix">RSV-</field>
+            <field name="padding">4</field>
+            <field name="number_next">2418</field>
+            <field name="company_id" eval="False"/>
+        </record>
+        <record id="seq_mai_ticket" model="ir.sequence">
+            <field name="name">Tiket M-AI HMS</field>
+            <field name="code">mai.ticket</field>
+            <field name="prefix">TK-</field>
+            <field name="padding">4</field>
+            <field name="number_next">1036</field>
+            <field name="company_id" eval="False"/>
+        </record>
+    </data>
+</odoo>

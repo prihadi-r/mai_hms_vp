@@ -1,0 +1,31 @@
+{
+  "name": "M-AI HMS Core",
+  "summary": "Model dan alur kerja hotel untuk backend M-AI HMS (Odoo 18).",
+  "description": "\nM-AI HMS Core\n=============\nModel domain hotel untuk backend Odoo 18 M-AI HMS:\nproperti, kamar, reservasi, folio, tiket Pusat Bantuan, dan loyalitas.\n\nDipakai oleh addon ``mai_mobile_api`` sebagai sumber data REST untuk aplikasi Android.\n    ",
+  "author": "M-AI Solution",
+  "website": "https://m-ai-hms.example",
+  "category": "Hospitality",
+  "version": "18.0.1.0.0",
+  "license": "LGPL-3",
+  "depends": [
+    "base",
+    "web",
+    "mail",
+    "contacts",
+    "product",
+    "sale",
+    "sale_management"
+  ],
+  "data": [
+    "security/mai_hms_security.xml",
+    "security/ir.model.access.csv",
+    "data/mai_hms_lookup_data.xml",
+    "data/mai_hms_ticket_category_data.xml",
+    "data/mai_hms_sequence.xml",
+    "views/mai_hms_views.xml"
+  ],
+  "post_init_hook": "post_init_hook",
+  "application": true,
+  "installable": true,
+  "auto_install": false
+}

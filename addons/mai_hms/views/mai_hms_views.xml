@@ -1,0 +1,326 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_mai_room_type_list" model="ir.ui.view">
+        <field name="name">mai.room.type.list</field>
+        <field name="model">mai.room.type</field>
+        <field name="arch" type="xml">
+            <list string="Tipe Kamar">
+                <field name="name"/>
+                <field name="code"/>
+                <field name="product_id"/>
+                <field name="base_rate" sum="Total tarif dasar"/>
+                <field name="capacity_adults"/>
+                <field name="capacity_children"/>
+                <field name="active"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_mai_room_type_form" model="ir.ui.view">
+        <field name="name">mai.room.type.form</field>
+        <field name="model">mai.room.type</field>
+        <field name="arch" type="xml">
+            <form string="Tipe Kamar">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="code"/>
+                            <field name="product_id"/>
+                            <field name="property_id"/>
+                            <field name="description"/>
+                        </group>
+                        <group>
+                            <field name="base_rate"/>
+                            <field name="size_sqm"/>
+                            <field name="capacity_adults"/>
+                            <field name="capacity_children"/>
+                            <field name="active"/>
+                        </group>
+                    </group>
+                    <group string="Fasilitas">
+                        <field name="perks" nolabel="1"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_mai_room_type" model="ir.actions.act_window">
+        <field name="name">Tipe Kamar</field>
+        <field name="res_model">mai.room.type</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="view_mai_room_list" model="ir.ui.view">
+        <field name="name">mai.room.list</field>
+        <field name="model">mai.room</field>
+        <field name="arch" type="xml">
+            <list string="Kamar">
+                <field name="number"/>
+                <field name="floor"/>
+                <field name="room_type_id"/>
+                <field name="housekeeping_state_id"/>
+                <field name="display_status_id"/>
+                <field name="status_label"/>
+                <field name="current_reservation_id"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_mai_room_form" model="ir.ui.view">
+        <field name="name">mai.room.form</field>
+        <field name="model">mai.room</field>
+        <field name="arch" type="xml">
+            <form string="Kamar">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="property_id"/>
+                            <field name="number"/>
+                            <field name="floor"/>
+                            <field name="room_type_id"/>
+                            <field name="active"/>
+                        </group>
+                        <group>
+                            <field name="housekeeping_state_id"/>
+                            <field name="ooo_reason"/>
+                            <field name="is_occupied" readonly="1"/>
+                            <field name="display_status_id" readonly="1"/>
+                            <field name="status_label" readonly="1"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_mai_room" model="ir.actions.act_window">
+        <field name="name">Kamar</field>
+        <field name="res_model">mai.room</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="view_mai_member_list" model="ir.ui.view">
+        <field name="name">mai.member.list</field>
+        <field name="model">mai.member</field>
+        <field name="arch" type="xml">
+            <list string="Anggota">
+                <field name="name"/>
+                <field name="membership_no"/>
+                <field name="tier"/>
+                <field name="vip"/>
+                <field name="points_balance"/>
+                <field name="nights_stayed"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_mai_member_form" model="ir.ui.view">
+        <field name="name">mai.member.form</field>
+        <field name="model">mai.member</field>
+        <field name="arch" type="xml">
+            <form string="Anggota">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="partner_id"/>
+                            <field name="property_id"/>
+                            <field name="membership_no"/>
+                            <field name="tier"/>
+                        </group>
+                        <group>
+                            <field name="vip"/>
+                            <field name="points_balance" readonly="1"/>
+                            <field name="nights_stayed"/>
+                            <field name="email" readonly="1"/>
+                            <field name="phone" readonly="1"/>
+                        </group>
+                    </group>
+                    <group string="Preferensi">
+                        <field name="preferences" nolabel="1"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_mai_member" model="ir.actions.act_window">
+        <field name="name">Anggota</field>
+        <field name="res_model">mai.member</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="view_mai_reservation_list" model="ir.ui.view">
+        <field name="name">mai.reservation.list</field>
+        <field name="model">mai.reservation</field>
+        <field name="arch" type="xml">
+            <list string="Reservasi">
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="room_type_id"/>
+                <field name="room_id"/>
+                <field name="arrival"/>
+                <field name="departure"/>
+                <field name="nights"/>
+                <field name="state_id"/>
+                <field name="sale_order_id"/>
+                <field name="total_amount"/>
+                <field name="paid_amount"/>
+                <field name="balance"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_mai_reservation_form" model="ir.ui.view">
+        <field name="name">mai.reservation.form</field>
+        <field name="model">mai.reservation</field>
+        <field name="arch" type="xml">
+            <form string="Reservasi">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="property_id"/>
+                            <field name="partner_id"/>
+                            <field name="member_id"/>
+                            <field name="room_type_id"/>
+                            <field name="room_id"/>
+                            <field name="rate_plan_id"/>
+                        </group>
+                        <group>
+                            <field name="arrival"/>
+                            <field name="departure"/>
+                            <field name="nights" readonly="1"/>
+                            <field name="adults"/>
+                            <field name="children"/>
+                            <field name="eta"/>
+                            <field name="state_id"/>
+                            <field name="source_id"/>
+                            <field name="sale_order_id"/>
+                        </group>
+                        <group>
+                            <field name="total_amount"/>
+                            <field name="paid_amount"/>
+                            <field name="balance" readonly="1"/>
+                            <field name="digital_key_active"/>
+                            <field name="digital_key_code"/>
+                        </group>
+                    </group>
+                    <group string="Permintaan khusus">
+                        <field name="special_requests" nolabel="1"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_mai_reservation" model="ir.actions.act_window">
+        <field name="name">Reservasi</field>
+        <field name="res_model">mai.reservation</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="view_mai_ticket_category_list" model="ir.ui.view">
+        <field name="name">mai.ticket.category.list</field>
+        <field name="model">mai.ticket.category</field>
+        <field name="arch" type="xml">
+            <list string="Kategori Tiket">
+                <field name="sequence"/>
+                <field name="name"/>
+                <field name="code"/>
+                <field name="icon"/>
+                <field name="active"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_mai_ticket_category_form" model="ir.ui.view">
+        <field name="name">mai.ticket.category.form</field>
+        <field name="model">mai.ticket.category</field>
+        <field name="arch" type="xml">
+            <form string="Kategori Tiket">
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="code"/>
+                        <field name="icon"/>
+                        <field name="sequence"/>
+                        <field name="active"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_mai_ticket_category" model="ir.actions.act_window">
+        <field name="name">Kategori Tiket</field>
+        <field name="res_model">mai.ticket.category</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="view_mai_ticket_list" model="ir.ui.view">
+        <field name="name">mai.ticket.list</field>
+        <field name="model">mai.ticket</field>
+        <field name="arch" type="xml">
+            <list string="Tiket">
+                <field name="name"/>
+                <field name="title"/>
+                <field name="guest_name"/>
+                <field name="room_id"/>
+                <field name="category_id"/>
+                <field name="priority_id"/>
+                <field name="status_id"/>
+                <field name="assignee_id"/>
+                <field name="sla_deadline"/>
+                <field name="sla_state_id"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_mai_ticket_form" model="ir.ui.view">
+        <field name="name">mai.ticket.form</field>
+        <field name="model">mai.ticket</field>
+        <field name="arch" type="xml">
+            <form string="Tiket">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="title"/>
+                            <field name="guest_id"/>
+                            <field name="partner_id"/>
+                            <field name="room_id"/>
+                            <field name="reservation_id"/>
+                        </group>
+                        <group>
+                            <field name="category_id"/>
+                            <field name="priority_id"/>
+                            <field name="status_id"/>
+                            <field name="assignee_id"/>
+                            <field name="sla_deadline"/>
+                            <field name="sla_state_id" readonly="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Percakapan">
+                            <field name="message_ids" readonly="1">
+                                <list>
+                                    <field name="sent_at"/>
+                                    <field name="author_type_id"/>
+                                    <field name="body"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_mai_ticket" model="ir.actions.act_window">
+        <field name="name">Tiket Pusat Bantuan</field>
+        <field name="res_model">mai.ticket</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="menu_mai_hms_root" model="ir.ui.menu">
+        <field name="name">M-AI HMS</field>
+        <field name="sequence">20</field>
+        <field name="groups_id" eval="[(4, ref('mai_hms.group_mai_staff'))]"/>
+    </record>
+    <menuitem id="menu_mai_reservation" name="Reservasi" parent="menu_mai_hms_root" action="action_mai_reservation" sequence="10"/>
+    <menuitem id="menu_mai_room" name="Kamar" parent="menu_mai_hms_root" action="action_mai_room" sequence="20"/>
+    <menuitem id="menu_mai_ticket" name="Tiket" parent="menu_mai_hms_root" action="action_mai_ticket" sequence="30"/>
+    <menuitem id="menu_mai_ticket_category" name="Kategori Tiket" parent="menu_mai_hms_root" action="action_mai_ticket_category" sequence="35"/>
+    <menuitem id="menu_mai_member" name="Anggota" parent="menu_mai_hms_root" action="action_mai_member" sequence="40"/>
+    <menuitem id="menu_mai_room_type" name="Tipe Kamar" parent="menu_mai_hms_root" action="action_mai_room_type" sequence="50"/>
+</odoo>
