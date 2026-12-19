@@ -42,13 +42,3 @@ jobs:
           docker push "${IMAGE}:${VERSION}"
           docker push "${IMAGE}:v${VERSION}"
           docker push "${IMAGE}:latest"
-
-      - name: Make GHCR package public
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          gh api --method PATCH \
-            -H "X-GitHub-Api-Version: 2022-11-28" \
-            /user/packages/container/mai_hms_vp \
-            -f visibility=public

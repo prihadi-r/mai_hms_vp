@@ -46,3 +46,16 @@ Tanggal verifikasi: 19 Desember 2026.
 `.so` terikat pada Python 3.12, glibc 2.39, dan arsitektur amd64. Image dirancang
 untuk dijalankan dengan basis `odoo:18.0` yang sama; jangan menyalin `.so` ke
 runtime Odoo dengan versi Python/arsitektur berbeda.
+
+
+## Distribusi Docker
+
+- GitHub Actions run `50473083240` selesai dengan status **success**.
+- Tags image yang berhasil di-push: `1.0.0`, `v1.0.0`, `latest`.
+- Image digest (tag `1.0.0`): `sha256:5f6dd28a002e0e5cc02b62e5d38e6b33237838f71964edfb6a76b41d83c3271b`.
+- Akses publik diverifikasi tanpa login: `docker manifest inspect ghcr.io/prihadi-r/mai_hms_vp:1.0.0` berhasil.
+- Image rilis di-pull dari GHCR dan dijalankan dengan database yang sudah ada:
+  health API oke, login API Front Desk oke, dan backoffice Front Desk mendarat di
+  `/mai-hms#/frontdesk` dengan menu role yang benar.
+- Smoke test API pada image rilis yang di-pull: **21 lulus, 0 gagal**.
+- GitHub Release `v1.0.0` dibuat dengan aset `docker-compose.yml` dan `USER_GUIDE.pdf`.

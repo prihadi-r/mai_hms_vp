@@ -5,6 +5,7 @@
 ![Docker](https://img.shields.io/badge/Docker-image-2496ED?style=for-the-badge&logo=docker&logoColor=white)
 ![GHCR](https://img.shields.io/badge/GHCR-mai__hms__vp-181717?style=for-the-badge&logo=github&logoColor=white)
 ![Version](https://img.shields.io/badge/version-1.0.0-2E7D78?style=for-the-badge)
+![Release](https://img.shields.io/github/v/release/prihadi-r/mai_hms_vp?style=for-the-badge)
 
 **M-AI HMS VP** adalah distribusi **compiled Cython** dari backend hotel M-AI HMS
 untuk **Odoo 18**. Repositori ini merupakan rilis terkompilasi: aplikasi terdiri
@@ -33,6 +34,10 @@ Tag yang tersedia:
 | `latest` | build terbaru dari branch/tag yang diterbitkan |
 
 Image mendukung **`linux/amd64`** dan **Python 3.12** (basis `odoo:18.0`).
+
+- Image digest `1.0.0`: `sha256:5f6dd28a002e0e5cc02b62e5d38e6b33237838f71964edfb6a76b41d83c3271b`
+- Release: [v1.0.0](https://github.com/prihadi-r/mai_hms_vp/releases/tag/v1.0.0)
+- Akses anonim GHCR sudah diverifikasi (`docker manifest inspect` berhasil).
 
 ## Quick start
 
