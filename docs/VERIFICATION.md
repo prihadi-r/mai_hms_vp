@@ -1,4 +1,4 @@
-# Verifikasi M-AI HMS VP 1.0.0
+# Verifikasi M-AI HMS VP 1.0.1
 
 Tanggal verifikasi: 19 Desember 2026.
 
@@ -11,6 +11,14 @@ Tanggal verifikasi: 19 Desember 2026.
   - 9 `__init__.json`
 - Image Docker berisi 28 `.so` addon. Saat build, metadata JSON diubah menjadi
   `__manifest__.py` (metadata) dan `__init__.py` (import) yang dibutuhkan Odoo.
+
+## Lisensi
+
+- Lisensi komersial proprietary berdasarkan Commercial Agreement tertulis ditambahkan sebagai `LICENSE.md`.
+- Keempat `__manifest__.json` menggunakan `"license": "Other proprietary"`.
+- Manifest yang dihasilkan di dalam image memakai nilai yang sama.
+- Image memuat `/opt/mai-hms/LICENSE.md` dan label `org.opencontainers.image.licenses=LicenseRef-MAI-Commercial`.
+- Odoo core dan komponen pihak ketiga tetap mengikuti lisensi masing-masing.
 
 ## Build
 
@@ -48,7 +56,7 @@ untuk dijalankan dengan basis `odoo:18.0` yang sama; jangan menyalin `.so` ke
 runtime Odoo dengan versi Python/arsitektur berbeda.
 
 
-## Distribusi Docker
+## Distribusi Docker — rilis 1.0.0 (historis)
 
 - GitHub Actions run `50473083240` selesai dengan status **success**.
 - Tags image yang berhasil di-push: `1.0.0`, `v1.0.0`, `latest`.

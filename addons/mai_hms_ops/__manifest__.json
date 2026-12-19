@@ -6,7 +6,7 @@
   "website": "https://m-ai-hms.example",
   "category": "Hospitality",
   "version": "18.0.1.0.0",
-  "license": "LGPL-3",
+  "license": "Other proprietary",
   "depends": [
     "mai_hms",
     "stock"

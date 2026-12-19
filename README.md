@@ -4,7 +4,8 @@
 ![Cython](https://img.shields.io/badge/Cython-compiled-F3A712?style=for-the-badge&logo=cython&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-image-2496ED?style=for-the-badge&logo=docker&logoColor=white)
 ![GHCR](https://img.shields.io/badge/GHCR-mai__hms__vp-181717?style=for-the-badge&logo=github&logoColor=white)
-![Version](https://img.shields.io/badge/version-1.0.0-2E7D78?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-1.0.1-2E7D78?style=for-the-badge)
+![License](https://img.shields.io/badge/license-Commercial%20by%20agreement-C8A15D?style=for-the-badge)
 ![Release](https://img.shields.io/github/v/release/prihadi-r/mai_hms_vp?style=for-the-badge)
 
 **M-AI HMS VP** adalah distribusi **compiled Cython** dari backend hotel M-AI HMS
@@ -22,21 +23,21 @@ metadata. **Tidak ada file `.py` aplikasi di repositori ini.**
 ## Docker image
 
 ```bash
-docker pull ghcr.io/prihadi-r/mai_hms_vp:1.0.0
+docker pull ghcr.io/prihadi-r/mai_hms_vp:1.0.1
 ```
 
 Tag yang tersedia:
 
 | Tag | Keterangan |
 |---|---|
-| `1.0.0` | rilis ini |
-| `v1.0.0` | alias dengan awalan `v` |
+| `1.0.1` | rilis ini |
+| `v1.0.1` | alias dengan awalan `v` |
 | `latest` | build terbaru dari branch/tag yang diterbitkan |
 
 Image mendukung **`linux/amd64`** dan **Python 3.12** (basis `odoo:18.0`).
 
-- Image digest `1.0.0`: `sha256:5f6dd28a002e0e5cc02b62e5d38e6b33237838f71964edfb6a76b41d83c3271b`
-- Release: [v1.0.0](https://github.com/prihadi-r/mai_hms_vp/releases/tag/v1.0.0)
+- Image digest `1.0.1`: lihat [release v1.0.1](https://github.com/prihadi-r/mai_hms_vp/releases/tag/v1.0.1).
+- Release: [v1.0.1](https://github.com/prihadi-r/mai_hms_vp/releases/tag/v1.0.1)
 - Akses anonim GHCR sudah diverifikasi (`docker manifest inspect` berhasil).
 
 ## Quick start
@@ -103,7 +104,7 @@ Panduan pengguna lengkap dengan screenshot tersedia di
 ## Cara build
 
 ```bash
-docker build -t ghcr.io/prihadi-r/mai_hms_vp:1.0.0 .
+docker build -t ghcr.io/prihadi-r/mai_hms_vp:1.0.1 .
 ```
 
 Build menggunakan multi-stage:
@@ -178,18 +179,19 @@ Lingkungan build:
 - Untuk mengubah logika aplikasi, ubah sumber privat M-AI HMS lalu compile ulang;
   repositori ini tidak menyertakan source `.py`.
 
+## Lisensi
+
+Addon kustom M-AI HMS — termasuk source code, compiled `.so`, UI, API, dokumentasi, dan materi terkait — adalah **proprietary dan komersial**. Penggunaan, distribusi, hosting, atau eksploitasi komersial hanya diperbolehkan berdasarkan **Commercial Agreement tertulis yang ditandatangani oleh M-AI Solution dan licensee**. Tanpa perjanjian tersebut, tidak ada lisensi yang diberikan.
+
+- Ketentuan lengkap: [LICENSE.md](LICENSE.md)
+- Metadata manifest addon: `Other proprietary`
+- Odoo 18 dan komponen pihak ketiga lain tetap mengikuti lisensi masing-masing (Odoo: LGPL).
+- Rilis **1.0.1** dan seterusnya memakai lisensi komersial ini; rilis historis 1.0.0 sebelumnya dipublikasikan dengan metadata LGPL-3.
+
 ## Tags
 
 `#cython` `#odoo` `#odoo18` `#docker` `#ghcr` `#hotel-management-system` `#hms` `#python` `#compiled` `#indonesia`
 
 ---
 
-**Pemilik:** M-AI Solution · **Versi:** 1.0.0 · **Repo:** [prihadi-r/mai_hms_vp](https://github.com/prihadi-r/mai_hms_vp)
-
-## Catatan lisensi
-
-Manifest modul kustom mencantumkan lisensi **LGPL-3**, mengikuti metadata proyek
-asal. Repositori ini menyediakan distribusi biner tanpa source logic. Sebelum
-mendistribusikan ulang atau memakainya di produksi, pastikan kewajiban lisensi
-pihak ketiga dan kepemilikan kode sudah ditinjau. Odoo 18 sendiri juga membawa
-kode inti berlisensi LGPL di dalam image dasar.
+**Pemilik:** M-AI Solution · **Versi:** 1.0.1 · **Repo:** [prihadi-r/mai_hms_vp](https://github.com/prihadi-r/mai_hms_vp)
