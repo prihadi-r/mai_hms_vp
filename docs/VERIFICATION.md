@@ -67,3 +67,17 @@ runtime Odoo dengan versi Python/arsitektur berbeda.
   `/mai-hms#/frontdesk` dengan menu role yang benar.
 - Smoke test API pada image rilis yang di-pull: **21 lulus, 0 gagal**.
 - GitHub Release `v1.0.0` dibuat dengan aset `docker-compose.yml` dan `USER_GUIDE.pdf`.
+
+
+## Distribusi Docker 1.0.1 — lisensi komersial
+
+- GitHub Actions run `50477280756` selesai dengan status **success**.
+- Tags image: `1.0.1`, `v1.0.1`, `latest`.
+- Image digest (tag `1.0.1`): `sha256:92b69b8d0811ade64f725bab564d788f48dab27522d98ecfcf77121514a4ef1c`.
+- Manifest addon di dalam image memakai `'license': 'Other proprietary'`; metadata lisensi
+  di database Odoo juga `Other proprietary` untuk keempat modul kustom.
+- Image memuat `/opt/mai-hms/LICENSE.md` dan label `org.opencontainers.image.licenses=LicenseRef-MAI-Commercial`.
+- Akses publik diverifikasi tanpa login; image di-pull dari GHCR.
+- Instalasi bersih pada image 1.0.1: **65 modul** dimuat.
+- Smoke test API pada image 1.0.1: **21 lulus, 0 gagal**.
+- Health API merespons dari image 1.0.1 yang dijalankan dengan Compose.
