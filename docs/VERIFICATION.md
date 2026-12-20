@@ -103,3 +103,13 @@ runtime Odoo dengan versi Python/arsitektur berbeda.
 - Catatan: halaman website Odoo bawaan dapat mencatat 500 untuk aset logo/favicon
   website karena image rilis tidak membawa filestore website; bukan bagian
   backoffice M-AI HMS.
+
+
+### Distribusi GHCR 1.1.0
+
+- GitHub Actions run `50568578547` selesai **success** (40 detik).
+- Tag image: `1.1.0`, `v1.1.0`, `latest`.
+- Image digest (ketiganya sama): `sha256:22a6dfd67d372c1cc258ca7d4bf62048bd1944013e8e11aa01eaec8d78df1163`.
+- Workflow: https://github.com/prihadi-r/mai_hms_vp/actions/runs/50568578547
+- Image lokal 1.1.0 juga sudah diuji: 45 `.so`, 130 modul pada database bersih,
+  seed berjalan, smoke API 23/23, health API ok.
