@@ -130,4 +130,4 @@ runtime Odoo dengan versi Python/arsitektur berbeda.
 - Addon di repo/image: **55 `.so`**, **0 `.py`**, **4 `__manifest__.json`**.
 - Dibandingkan dengan `ghcr.io/prihadi-r/mai_hms:1.3.3`: `diff -qr` addon = **0 perbedaan**.
 - Image publik `ghcr.io/prihadi-r/mai_hms_vp:1.3.3` dibangun dari tag `v1.3.3`.
-- GHCR workflow: PENDING_RUN; digest: PENDING_DIGEST.
+- GHCR workflow: 50623235903; digest: sha256:c4c9c5c812258e487eb5cac83a422d009a333a26d430bd7fa6bf10d3499293f1.
