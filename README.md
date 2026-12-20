@@ -23,6 +23,32 @@ metadata. **Tidak ada file `.py` aplikasi di repositori ini.**
 - Image Docker multi-stage berbasis `odoo:18.0`
 - Registry: `ghcr.io/prihadi-r/mai_hms_vp`
 
+## Screenshot
+
+Screenshot berikut diambil dari instance demo M-AI HMS (Odoo 18, properti
+Sagara Nusantara, 120 kamar).
+
+### Layar utama — Pusat Kendali
+
+Ringkasan operasi hari ini: okupansi, ADR, RevPAR, pendapatan, kedatangan,
+Pusat Bantuan, dan sumber pemesanan dalam satu layar.
+
+![Pusat Kendali M-AI HMS](screenshots/01-layar-utama.png)
+
+### Reservasi
+
+Daftar reservasi dengan pencarian, filter status, sumber pemesanan, saldo,
+status menginap, serta akses ke detail tamu dan Contacts Odoo.
+
+![Reservasi M-AI HMS](screenshots/02-reservasi.png)
+
+### Keanggotaan & Loyalitas
+
+Tier Island Club, Ocean Circle, Sagara Reserve, anggota teratas, kampanye
+aktif, poin, dan nilai seumur hidup anggota.
+
+![Keanggotaan M-AI HMS](screenshots/03-keanggotaan.png)
+
 ## Docker image
 
 ```bash
