@@ -81,3 +81,25 @@ runtime Odoo dengan versi Python/arsitektur berbeda.
 - Instalasi bersih pada image 1.0.1: **65 modul** dimuat.
 - Smoke test API pada image 1.0.1: **21 lulus, 0 gagal**.
 - Health API merespons dari image 1.0.1 yang dijalankan dengan Compose.
+
+
+## Distribusi Docker 1.1.0 — Contacts/Products + Tata Graha + rilis terbaru
+
+- Sumber kompilasi: addon utama M-AI HMS (Fase 6 79/79, Fase 7 6/6) dengan
+  Cython 3.0.11 di image builder `odoo:18.0`.
+- Repositori: **45 ekstensi `.so`**, **4 `__manifest__.json`**, **10 `__init__.json`**,
+  **0 file `.py` aplikasi**. Metadata hanya manifest/initializer.
+- Image Docker lokal `ghcr.io/prihadi-r/mai_hms_vp:1.1.0` berhasil dibangun:
+  **45 `.so`**, 14 metadata `.py` setelah tahap `generate-metadata`.
+- Clean install database baru `mai_hms_vp_test`:
+  `odoo -d mai_hms_vp_test -i mai_mobile_api,mai_hms_web --without-demo=all --stop-after-init --no-http`
+  berhasil (**130 modul** Odoo terpasang).
+- Seed data tersedia: 16 reservasi, 120 kamar, 6 tiket, 13 anggota; modul
+  `mai_hms`, `mai_hms_ops`, `mai_hms_web`, `mai_mobile_api` termuat dari `.so`.
+- Smoke API pada image kompilasi: **23 lulus, 0 gagal**.
+- Health API `/api/v1/health` merespons dari image 1.1.0.
+- 11 rute backoffice dapat dibuka dari image kompilasi; fungsi utama (Contacts,
+  Products, Tata Graha, tiket, laporan) tersedia.
+- Catatan: halaman website Odoo bawaan dapat mencatat 500 untuk aset logo/favicon
+  website karena image rilis tidak membawa filestore website; bukan bagian
+  backoffice M-AI HMS.

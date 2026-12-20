@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="ticket_quick_reply_thanks" model="mai.ticket.quick.reply">
+            <field name="name">Terima kasih</field>
+            <field name="text">Terima kasih sudah menghubungi kami. Tim kami sedang memeriksa permintaan Anda dan akan segera memberi kabar.</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="ticket_quick_reply_apology" model="mai.ticket.quick.reply">
+            <field name="name">Permohonan maaf</field>
+            <field name="text">Mohon maaf atas ketidaknyamanan yang Anda alami. Kami akan menindaklanjuti secepatnya.</field>
+            <field name="sequence">20</field>
+        </record>
+        <record id="ticket_quick_reply_room" model="mai.ticket.quick.reply">
+            <field name="name">Petugas menuju kamar</field>
+            <field name="text">Petugas kami sedang menuju kamar Anda untuk membantu. Mohon menunggu beberapa menit.</field>
+            <field name="sequence">30</field>
+        </record>
+        <record id="ticket_quick_reply_done" model="mai.ticket.quick.reply">
+            <field name="name">Permintaan selesai</field>
+            <field name="text">Permintaan Anda sudah kami selesaikan. Silakan hubungi kami kembali bila masih ada kendala.</field>
+            <field name="sequence">40</field>
+        </record>
+        <record id="ticket_quick_reply_followup" model="mai.ticket.quick.reply">
+            <field name="name">Tindak lanjut</field>
+            <field name="text">Kami sudah menindaklanjuti permintaan Anda dan akan mengabari perkembangan berikutnya.</field>
+            <field name="sequence">50</field>
+        </record>
+    </data>
+</odoo>

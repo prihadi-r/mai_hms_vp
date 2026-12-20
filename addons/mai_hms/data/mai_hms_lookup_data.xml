@@ -29,6 +29,12 @@
             <field name="name">Sudah check-out</field>
             <field name="sequence">40</field>
         </record>
+        <record id="lookup_reservation_state_no_show" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_reservation_state"/>
+            <field name="code">no_show</field>
+            <field name="name">No-show</field>
+            <field name="sequence">45</field>
+        </record>
         <record id="lookup_reservation_state_cancelled" model="mai.lookup">
             <field name="type_id" ref="lookup_type_reservation_state"/>
             <field name="code">cancelled</field>
@@ -308,6 +314,39 @@
             <field name="code">bonus</field>
             <field name="name">Bonus</field>
             <field name="sequence">40</field>
+        </record>
+        <record id="lookup_type_room_block_type" model="mai.lookup.type">
+            <field name="name">Jenis blokir kamar</field>
+            <field name="code">room.block.type</field>
+        </record>
+        <record id="lookup_room_block_type_block" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_room_block_type"/>
+            <field name="code">block</field>
+            <field name="name">Blokir</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="lookup_room_block_type_ooo" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_room_block_type"/>
+            <field name="code">ooo</field>
+            <field name="name">OOO</field>
+            <field name="sequence">20</field>
+        </record>
+
+        <record id="lookup_type_night_audit_state" model="mai.lookup.type">
+            <field name="name">Status audit malam</field>
+            <field name="code">night.audit.state</field>
+        </record>
+        <record id="lookup_night_audit_state_open" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_night_audit_state"/>
+            <field name="code">open</field>
+            <field name="name">Terbuka</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="lookup_night_audit_state_closed" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_night_audit_state"/>
+            <field name="code">closed</field>
+            <field name="name">Ditutup</field>
+            <field name="sequence">20</field>
         </record>
     </data>
 </odoo>

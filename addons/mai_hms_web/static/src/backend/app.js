@@ -10,6 +10,11 @@
   const RESERVATION_SOURCES = BOOT.reservationSources || [];
   const TICKET_CATEGORIES = BOOT.ticketCategories || [];
   const TICKET_PRIORITIES = BOOT.ticketPriorities || [];
+  const PAYMENT_METHODS = BOOT.paymentMethods || [];
+  const FINANCE_PARTNERS = BOOT.financePartners || [];
+  const INVENTORY_SUPPLIERS = BOOT.inventorySuppliers || BOOT.financeSuppliers || [];
+  const PAYMENT_METHODS_OUT = BOOT.paymentMethodsOutbound || [];
+  const FINANCE_SUPPLIERS = BOOT.financeSuppliers || [];
 
   /* ------------------------------------------------------------------------
      Static reference data
@@ -118,8 +123,8 @@
   // One duplicate id above is intentional? Keep ids unique for clean prototype data.
   RAW_RES[14][0] = 'RSV-2404';
 
-  const STATUS_LABEL = { arriving: 'Tiba', inhouse: 'Menginap', dueout: 'Akan Check-out', cancelled: 'Dibatalkan', confirmed: 'Dikonfirmasi', checkedout: 'Sudah Check-out' };
-  const STATUS_CLASS = { arriving: 'arriving', inhouse: 'inhouse', dueout: 'dueout', cancelled: 'cancelled', confirmed: 'confirmed', checkedout: 'checked' };
+  const STATUS_LABEL = { arriving: 'Tiba', inhouse: 'Menginap', dueout: 'Akan Check-out', cancelled: 'Dibatalkan', confirmed: 'Dikonfirmasi', checkedout: 'Sudah Check-out', noshow: 'No-show' };
+  const STATUS_CLASS = { arriving: 'arriving', inhouse: 'inhouse', dueout: 'dueout', cancelled: 'cancelled', confirmed: 'confirmed', checkedout: 'checked', noshow: 'cancelled' };
   const PRIORITY_LABEL = { high: 'Tinggi', medium: 'Sedang', low: 'Rendah' };
   const BOOKING_STATUS_LABEL = { Confirmed: 'Dikonfirmasi', 'Checked in': 'Sudah check-in' };
   const SOURCE_LABEL = { Direct: 'Langsung', Website: 'Situs Web', 'Front desk': 'Resepsionis', 'Booking.com': 'Booking.com', Expedia: 'Expedia' };
@@ -493,7 +498,10 @@
     selectedTicket: (BOOT.tickets && BOOT.tickets[0] && BOOT.tickets[0].id) || 'TK-1042',
     ticketFilter: 'all',
     ticketSearch: '',
+    ticketInternal: false,
+    loyaltySort: 'value',
     financeTab: 'overview',
+    financeOverdue: false,
     drawer: null,       // { type: 'reservation', id } | { type: 'room', number }
     modal: null,        // { type: 'checkin', id } | { type: 'checkout', id, room } | { type: 'new' } | { type: 'room-note' }
     popover: null,      // 'notifications' | 'profile' | 'new'
@@ -534,9 +542,36 @@
   function escapeHtml(value) {
     return String(value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   }
+  function paymentMethodOptions(methods = PAYMENT_METHODS) {
+    if (!methods.length) return '<option value="">Belum ada metode pembayaran</option>';
+    return methods.map(m => `<option value="${m.id}">${escapeHtml(m.label || m.name || '')}</option>`).join('');
+  }
+  function financePartnerOptions(partners) {
+    if (!partners.length) return '<option value="">Belum ada partner</option>';
+    return partners.map(partner => `<option value="${partner.id}">${escapeHtml(partner.name)}</option>`).join('');
+  }
+
+  function isoPlusDays(iso, days) {
+    const date = new Date((iso || '2026-12-18') + 'T00:00:00Z');
+    date.setUTCDate(date.getUTCDate() + days);
+    return date.toISOString().slice(0, 10);
+  }
+
   function personCell(name, meta, initialsText, avatar = 'plum') {
     return `<div class="person"><span class="avatar sm ${avatar}">${escapeHtml(initialsText)}</span><div class="person-copy"><strong>${escapeHtml(name)}</strong>${meta ? `<small>${escapeHtml(meta)}</small>` : ''}</div></div>`;
   }
+  function contactName(name, partnerId, cls = '') {
+    if (!name || name === 'Belum ditugaskan' || name === '—') return escapeHtml(name || '');
+    const idAttr = partnerId !== undefined && partnerId !== null && partnerId !== '' ? ` data-contact-id="${escapeHtml(String(partnerId))}"` : '';
+    return `<span class="link-name ${cls}" role="button" tabindex="0" data-action="open-contact"${idAttr} data-contact-name="${escapeHtml(name)}" title="Buka kontak">${escapeHtml(name)}</span>`;
+  }
+
+  function productName(name, productId, cls = '') {
+    if (!name) return '';
+    const idAttr = productId !== undefined && productId !== null && productId !== '' ? ` data-product-id="${escapeHtml(String(productId))}"` : '';
+    return `<span class="link-name ${cls}" role="button" tabindex="0" data-action="open-product"${idAttr} data-product-name="${escapeHtml(name)}" title="Buka produk">${escapeHtml(name)}</span>`;
+  }
+
   function statusChip(status) {
     return `<span class="chip ${STATUS_CLASS[status] || 'neutral'}">${STATUS_LABEL[status] || status}</span>`;
   }
@@ -620,7 +655,7 @@
 
   function barList(items, maxValue) {
     const max = maxValue || Math.max(...items.map(i => i.value), 1);
-    return `<div class="bar-list">${items.map(item => `<div class="bar-row"><span class="bar-label">${escapeHtml(item.label)}</span><span class="bar-track"><span class="bar-fill ${item.color || ''}" style="width:${Math.max(2, Math.round((item.value / max) * 100))}%"></span></span><span class="bar-value">${item.display || (item.value + (item.suffix || '%'))}</span></div>`).join('')}</div>`;
+    return `<div class="bar-list">${items.map(item => `<div class="bar-row"><span class="bar-label">${item.productId ? productName(item.label, item.productId) : item.itemId ? productName(item.label, item.itemId) : escapeHtml(item.label)}</span><span class="bar-track"><span class="bar-fill ${item.color || ''}" style="width:${Math.max(2, Math.round((item.value / max) * 100))}%"></span></span><span class="bar-value">${item.display || (item.value + (item.suffix || '%'))}</span></div>`).join('')}</div>`;
   }
 
   /* ------------------------------------------------------------------------
@@ -860,12 +895,16 @@
      Command Centre
      ------------------------------------------------------------------------ */
   function viewCommand() {
-    const dataset = REVENUE_DATA[state.dashRange];
+    const dash = (BOOT.dashboard && BOOT.dashboard[state.dashRange]) || null;
+    const dataset = dash || REVENUE_DATA[state.dashRange];
+    const rangeLabel = dash ? dash.rangeLabel : (state.dashRange === '7d' ? '7 hari terakhir' : '30 hari terakhir');
+    const lastRoomPoint = dataset.room[dataset.room.length - 1] || 0;
+    const lastFbPoint = dataset.fb[dataset.fb.length - 1] || 0;
     const waitingArrivals = RESERVATIONS.filter(r => r.status === 'arriving');
     const openTickets = TICKETS.filter(t => t.status !== 'resolved').sort((a, b) => (a.slaState === 'late' ? -1 : 1) - (b.slaState === 'late' ? -1 : 1));
     const ooo = RACK_COUNTS.ooo;
     const total = ROOMS.length;
-    const occupancyPct = total ? Math.round(RACK_COUNTS.occupied / total * 100) : 0;
+    const occupancyPct = dash ? dash.occupancyPct : (total ? Math.round(RACK_COUNTS.occupied / total * 100) : 0);
     const dueoutCount = RESERVATIONS.filter(r => r.status === 'dueout').length;
     const arrivalCount = RESERVATIONS.filter(r => r.status === 'arriving').length;
     const inHouseGuests = RESERVATIONS
@@ -878,7 +917,7 @@
     const revpar = adr * (total ? RACK_COUNTS.occupied / total : 0);
     const directRevenue = activeRooms.filter(r => r.source === 'Direct' || r.source === 'Website').reduce((sum, r) => sum + r.total, 0);
     const activeRevenue = activeRooms.reduce((sum, r) => sum + r.total, 0);
-    const directShare = activeRevenue ? Math.round(directRevenue / activeRevenue * 100) : 0;
+    const directShare = dash ? dash.directShare : (activeRevenue ? Math.round(directRevenue / activeRevenue * 100) : 0);
     const adrLabel = '<span class="currency">Rp</span>' + (adr / 1e6).toFixed(2).replace('.', ',') + ' jt';
     const revparLabel = '<span class="currency">Rp</span>' + (revpar / 1e6).toFixed(2).replace('.', ',') + ' jt';
 
@@ -910,10 +949,10 @@
       </div>
 
       <div class="stat-grid" style="margin-top:18px">
-        ${kpi('Tingkat hunian hari ini', 'bed-double', '', `${occupancyPct}<span class="unit">%</span>`, kpiDelta('4,2 poin', 'dibanding Jumat lalu'), sparkline([72, 77, 80, 78, 84, 87, 90], '#714B67'))}
-        ${kpi('ADR', 'badge-dollar-sign', 'teal', adrLabel, kpiDelta('6,1%', 'dibanding Jumat lalu'), sparkline([2.18, 2.21, 2.28, 2.25, 2.36, 2.41, 2.45], '#2E7D78'))}
-        ${kpi('RevPAR', 'chart-line', 'gold', revparLabel, kpiDelta('8,8%', 'dibanding Jumat lalu'), sparkline([1.85, 1.9, 1.96, 1.99, 2.08, 2.14, 2.21], '#C8A15D'))}
-        ${kpi('Porsi pendapatan langsung', 'compass', 'green', `${directShare}<span class="unit">%</span>`, kpiDelta('3,8 poin', 'dibanding Jumat lalu'), sparkline([31, 34, 33, 36, 38, 40, 42], '#2E7D78'))}
+        ${kpi('Tingkat hunian', 'bed-double', '', `${Math.min(occupancyPct, 100)}<span class="unit">%</span>`, `<span class="kpi-note">${rangeLabel} · data dasar reservasi</span>`)}
+        ${kpi('ADR', 'badge-dollar-sign', 'teal', adrLabel, `<span class="kpi-note">${rangeLabel} · data dasar reservasi</span>`)}
+        ${kpi('RevPAR', 'chart-line', 'gold', revparLabel, `<span class="kpi-note">${rangeLabel} · data dasar reservasi</span>`)}
+        ${kpi('Porsi pendapatan langsung', 'compass', 'green', `${directShare}<span class="unit">%</span>`, `<span class="kpi-note">${rangeLabel} · data dasar reservasi</span>`)}
       </div>
 
       <div class="grid-12">
@@ -921,7 +960,7 @@
           <div class="card-head">
             <div>
               <div class="card-title"><i data-lucide="trending-up"></i>Kinerja pendapatan</div>
-              <div class="card-sub">Pendapatan kamar &amp; F&amp;B · jutaan Rp · ${state.dashRange === '7d' ? '7 hari terakhir' : '30 hari terakhir'}</div>
+              <div class="card-sub">Pendapatan kamar &amp; F&amp;B · jutaan Rp · ${rangeLabel}</div>
             </div>
             <div class="segmented" role="group" aria-label="Rentang grafik pendapatan">
               <button type="button" data-action="dash-range" data-range="7d" class="${state.dashRange === '7d' ? 'active' : ''}">7 hari</button>
@@ -933,7 +972,7 @@
             <div class="chart-legend" style="margin-top:8px">
               <span class="legend-item"><span class="legend-dot" style="background:#714B67"></span>Pendapatan kamar</span>
               <span class="legend-item"><span class="legend-dot" style="background:#C8A15D"></span>Pendapatan F&amp;B</span>
-              <span style="margin-left:auto">Hari ini: <strong style="color:var(--ink)">Rp 265 jt</strong> kamar · <strong style="color:var(--ink)">Rp 84 jt</strong> F&amp;B</span>
+              <span style="margin-left:auto">Periode terakhir: <strong style="color:var(--ink)">Rp ${lastRoomPoint} jt</strong> kamar · <strong style="color:var(--ink)">Rp ${lastFbPoint} jt</strong> F&amp;B</span>
             </div>
           </div>
         </section>
@@ -984,7 +1023,7 @@
               <div class="item">
                 <span class="avatar sm ${r.avatar}">${r.initials}</span>
                 <div class="meta">
-                  <div class="item-name">${r.guest} ${r.vip ? '<span class="chip vip no-dot" style="margin-left:4px;padding:1px 5px;font-size:9px">VIP</span>' : ''}</div>
+                  <div class="item-name">${contactName(r.guest, r.partnerId)} ${r.vip ? '<span class="chip vip no-dot" style="margin-left:4px;padding:1px 5px;font-size:9px">VIP</span>' : ''}</div>
                   <div class="item-sub">${r.roomType} · ${r.nights} malam · kamar ${r.room}</div>
                 </div>
                 <div style="text-align:right"><div class="item-value">${ETAS[i] || '19:30'}</div><div class="item-sub">ETA</div></div>
@@ -1006,8 +1045,8 @@
               <div class="sla-item">
                 <span class="sla-rail ${t.priority}"></span>
                 <div class="sla-copy">
-                  <div class="sla-top"><span class="item-name">${t.title}</span><span class="sla-timer ${t.slaState === 'late' ? 'late' : t.slaState === 'ok' ? 'ok' : ''}">${t.sla}</span></div>
-                  <div class="item-sub">${t.guest} · Kamar ${t.room} · ${t.category}</div>
+                  <div class="sla-top"><button type="button" class="item-name link-name ticket-title-link" data-action="open-ticket" data-id="${t.id}" title="Buka detail tiket">${escapeHtml(t.title)}</button><span class="sla-timer ${t.slaState === 'late' ? 'late' : t.slaState === 'ok' ? 'ok' : ''}">${t.sla}</span></div>
+                  <div class="item-sub">${contactName(t.guest, t.guestPartnerId)} · Kamar ${t.room} · ${t.category}</div>
                 </div>
               </div>`).join('')}
           </div>
@@ -1087,7 +1126,7 @@
                 <td>
                   <div class="person">
                     <span class="avatar sm ${r.avatar}">${r.initials}</span>
-                    <div class="person-copy"><strong>${escapeHtml(r.guest)} ${r.vip ? '<span class="chip vip no-dot" style="margin-left:4px;padding:0 5px;font-size:8.5px;vertical-align:1px">VIP</span>' : ''}</strong><small>${escapeHtml(r.country)}</small></div>
+                    <div class="person-copy"><strong>${contactName(r.guest, r.partnerId)} ${r.vip ? '<span class="chip vip no-dot" style="margin-left:4px;padding:0 5px;font-size:8.5px;vertical-align:1px">VIP</span>' : ''}</strong><small>${escapeHtml(r.country)}</small></div>
                   </div>
                 </td>
                 <td><strong class="strong">${r.id}</strong><span class="sub">${r.nights} malam · ${r.adults + r.children} tamu</span></td>
@@ -1115,6 +1154,7 @@
     const counts = RESERVATIONS.reduce((acc, r) => { acc.all++; acc[r.status] = (acc[r.status] || 0) + 1; return acc; }, { all: 0 });
     return `
       ${pageHead(`
+        <button class="btn btn-ghost" type="button" data-action="open-reservation-groups"><i data-lucide="users"></i>Grup &amp; rooming</button>
         <button class="btn btn-ghost" type="button" data-action="export-reservations"><i data-lucide="download"></i>Ekspor</button>
         <button class="btn btn-primary" type="button" data-action="new-reservation"><i data-lucide="plus"></i>Reservasi baru</button>
       `)}
@@ -1171,7 +1211,7 @@
 
     return `
       ${pageHead(`
-        <button class="btn btn-ghost" type="button" data-action="toast" data-message="PDF papan kamar masuk antrean — periksa folder Unduhan."><i data-lucide="printer"></i>Cetak papan kamar</button>
+        <button class="btn btn-ghost" type="button" data-action="print-room-board"><i data-lucide="printer"></i>Cetak papan kamar</button>
         <button class="btn btn-primary" type="button" data-action="new-reservation"><i data-lucide="user-plus"></i>Check-in langsung datang</button>
       `)}
 
@@ -1202,7 +1242,7 @@
                 <span class="queue-flag ${r.vip ? 'vip' : ''}"></span>
                 <div class="queue-main">
                   <div class="queue-line">
-                    <span class="queue-name">${escapeHtml(r.guest)} <span class="tier">${tierLabel}</span></span>
+                    <span class="queue-name">${contactName(r.guest, r.partnerId)} <span class="tier">${tierLabel}</span></span>
                     <span class="queue-time">${queueTime(r, i)}</span>
                   </div>
                   <div class="queue-meta">Kamar ${r.room} · ${r.roomType} · ${r.nights} malam</div>
@@ -1244,7 +1284,7 @@
               return `
               <button class="room-tile ${room.status}" type="button" data-action="room" data-room="${room.number}" aria-label="Kamar ${room.number}, ${room.status === 'occupied' ? 'terisi' : room.status === 'clean' ? 'siap' : room.status === 'dirty' ? 'kotor' : 'dalam perbaikan'}, ${guestCopy}">
                 <span class="room-top"><span class="room-no">${room.number}</span><span class="room-type-icon"><i data-lucide="${typeInfo.icon}"></i></span></span>
-                <span class="room-guest">${escapeHtml(guestCopy)}</span>
+                <span class="room-guest">${room.status === 'occupied' && room.partnerId ? contactName(room.guest, room.partnerId) : escapeHtml(guestCopy)}</span>
                 <span class="room-state">${escapeHtml(stateCopy)}</span>
               </button>`;
             }).join('')}
@@ -1285,8 +1325,8 @@
     const lowLinen = linen.filter(item => item.value < 70).length;
     return `
       ${pageHead(`
-        <button class="btn btn-ghost" type="button" data-action="toast" data-message="Lembar kerja lantai dikirim ke printer tata graha."><i data-lucide="printer"></i>Cetak lembar kerja</button>
-        <button class="btn btn-primary" type="button" data-action="toast" data-message="Penugasan tugas dibuka untuk shift sore."><i data-lucide="user-plus"></i>Bagikan tugas</button>
+        <button class="btn btn-ghost" type="button" data-action="print-hk-worksheet"><i data-lucide="printer"></i>Cetak lembar kerja</button>
+        <button class="btn btn-primary" type="button" data-action="open-hk-assign"><i data-lucide="user-plus"></i>Bagikan tugas</button>
       `)}
       <div class="stat-grid">
         ${kpi('Kamar siap', 'sparkles', 'green', `${readyRooms}<span class="unit">/${totalRooms}</span>`, kpiDelta('7 lebih banyak', 'dibanding waktu ini kemarin'))}
@@ -1304,7 +1344,7 @@
             </div>
             <div class="segmented" aria-label="Tampilan Tata Graha">
               <button class="active" type="button">Papan</button>
-              <button type="button" data-action="toast" data-message="Tampilan daftar tersedia di modul Odoo lengkap.">Daftar</button>
+              <button type="button" data-action="open-hk-list">Daftar</button>
             </div>
           </div>
           <div class="card-body">
@@ -1321,7 +1361,11 @@
                       <div class="hk-task-top"><span class="hk-room">${t.room} <span style="font-size:9px;color:var(--muted);font-weight:500;letter-spacing:.02em">Lt${t.floor}</span></span><span style="display:inline-flex;align-items:center;gap:6px;font-size:10px;color:var(--muted)">${priorityDot(t.priority)}${t.due}</span></div>
                       <div class="meta">${t.type}</div>
                       ${t.notes ? `<div class="meta" style="margin-top:5px;color:var(--ink-2)"><i data-lucide="sticky-note" style="width:11px;height:11px"></i>${escapeHtml(t.notes)}</div>` : ''}
-                      <div class="hk-assignee"><span class="avatar sm ${staff.avatar}" style="width:22px;height:22px;font-size:8px">${staff.initials}</span>${t.attendant}<span class="spacer"></span>${t.state === 'ready' ? '<span class="chip inhouse" style="padding:1px 5px;font-size:9px">Selesai</span>' : `<button type="button" class="btn btn-quiet btn-sm" data-action="hk-advance" data-id="${t.id}" aria-label="Majukan tugas kamar ${t.room}"><i data-lucide="chevron-right"></i></button>`}</div>
+                      <div class="hk-assignee"><span class="avatar sm ${staff.avatar}" style="width:22px;height:22px;font-size:8px">${staff.initials}</span>${t.attendantPartnerId ? contactName(t.attendant, t.attendantPartnerId) : escapeHtml(t.attendant)}<span class="spacer"></span>${t.state === 'ready' ? '<span class="chip inhouse" style="padding:1px 5px;font-size:9px">Selesai</span>' : ''}</div>
+                      <div class="hk-move-controls">
+                        <button type="button" class="btn btn-quiet btn-sm" data-action="hk-backward" data-id="${t.id}" ${t.state === 'todo' ? 'disabled' : ''} aria-label="Mundurkan tugas kamar ${t.room}"><i data-lucide="chevron-left"></i>Mundur</button>
+                        <button type="button" class="btn btn-quiet btn-sm" data-action="hk-advance" data-id="${t.id}" ${t.state === 'ready' ? 'disabled' : ''} aria-label="Majukan tugas kamar ${t.room}">Maju<i data-lucide="chevron-right"></i></button>
+                      </div>
                     </div>`;
                   }).join('')}
                 </div>`;
@@ -1344,7 +1388,7 @@
                 <div class="staff-row">
                   <span class="avatar sm ${s.avatar}">${s.initials}</span>
                   <div class="meta">
-                    <div class="item-name">${s.name}</div>
+                    <div class="item-name">${contactName(s.name, s.partnerId)}</div>
                     <div class="item-sub">${s.role} · <span style="color:${s.active ? 'var(--green)' : 'var(--muted)'}">${s.active ? 'Bertugas' : 'Istirahat'}</span></div>
                     <div class="bar-track" style="height:5px;margin-top:7px"><div class="bar-fill green" style="width:${Math.round((s.done / s.total) * 100)}%"></div></div>
                   </div>
@@ -1359,6 +1403,7 @@
                 <div class="card-title"><i data-lucide="layers"></i>Target stok linen &amp; amenitas</div>
                 <div class="card-sub">Gudang lantai · tingkat isi hari ini</div>
               </div>
+              <button class="btn btn-quiet btn-sm" type="button" data-action="open-hk-linen">Catat pemakaian</button>
             </div>
             <div class="card-body">
               ${barList(linen, 100)}
@@ -1376,7 +1421,7 @@
               <div class="card-title"><i data-lucide="clipboard-list"></i>Mutu &amp; inspeksi</div>
               <div class="card-sub">Hasil inspeksi hari ini dan kendala berulang</div>
             </div>
-            <span class="chip inhouse">Tingkat lulus ${String(quality.passRate).replace('.', ',')}%</span>
+            <div style="display:flex;gap:8px;align-items:center"><span class="chip inhouse">Tingkat lulus ${String(quality.passRate).replace('.', ',')}%</span><button class="btn btn-quiet btn-sm" type="button" data-action="open-hk-inspect">Tambah inspeksi</button></div>
           </div>
           <div class="card-body" style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px">
             ${[
@@ -1430,8 +1475,8 @@
       <button class="ticket-item ${state.selectedTicket === t.id ? 'active' : ''}" type="button" data-action="ticket" data-id="${t.id}">
         <span class="ticket-icon ${t.priority}"><i data-lucide="${t.icon}"></i></span>
         <span class="ticket-body">
-          <span class="ticket-title">${escapeHtml(t.title)}</span>
-          <span class="ticket-sub"><span>${escapeHtml(t.guest)}</span><span class="sep"></span><span>Kamar ${t.room}</span><span class="sep"></span><span>${t.category}</span></span>
+          <span class="ticket-title ticket-title-link" role="button" tabindex="0" data-action="ticket" data-id="${t.id}" title="Buka detail tiket">${escapeHtml(t.title)}</span>
+          <span class="ticket-sub"><span>${contactName(t.guest, t.guestPartnerId)}</span><span class="sep"></span><span>Kamar ${t.room}</span><span class="sep"></span><span>${t.category}</span></span>
         </span>
         <span style="text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:6px">
           <span class="ticket-time">${t.time}</span>
@@ -1447,13 +1492,58 @@
     const who = m.from === 'guest' ? t.guest : isMine ? currentUserName() : t.assignee;
     const avatar = m.from === 'guest' ? ' <span class="avatar sm plum">' + guestInitials + '</span>' : isMine ? `<span class="avatar sm teal">${escapeHtml(currentUserInitials())}</span>` : `<span class="avatar sm slate">${initials(who)}</span>`;
     const cls = isMine ? 'mine' : '';
-    return `<div class="msg ${cls}">
+    return `<div class="msg ${cls}${m.internal ? ' internal' : ''}">
       ${avatar}
       <div>
         <div class="bubble">${escapeHtml(m.text)}</div>
-        <div class="meta">${who} · ${m.time}</div>
+        <div class="meta">${who} · ${m.time}${m.internal ? ' · Catatan internal' : ''}</div>
       </div>
     </div>`;
+  }
+
+  function ticketQuickRepliesModal() {
+    const replies = BOOT.ticketQuickReplies || [];
+    return `
+      <div class="modal-head">
+        <div><div class="eyebrow" style="margin-bottom:6px">Pusat Bantuan · balasan cepat</div><h2>Balasan cepat</h2><div class="sub">Pilih template untuk mengisi kotak balasan.</div></div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        ${replies.map((reply, index) => `<div class="notice info" style="margin-top:8px;cursor:pointer" data-action="apply-quick-reply" data-reply-index="${index}"><i data-lucide="zap"></i><div><strong>${escapeHtml(reply.name)}</strong><br>${escapeHtml(reply.text)}</div></div>`).join('') || '<div class="notice info"><i data-lucide="info"></i><div>Belum ada balasan cepat.</div></div>'}
+      </div>
+      <div class="modal-foot"><button class="btn btn-primary" type="button" data-action="close-overlay">Tutup</button></div>`;
+  }
+
+  function ticketSlaModal() {
+    const policy = BOOT.ticketSlaPolicy || [];
+    return `
+      <div class="modal-head">
+        <div><div class="eyebrow" style="margin-bottom:6px">Pusat Bantuan · SLA</div><h2>Kebijakan SLA</h2><div class="sub">Batas respons pertama berdasarkan prioritas tiket.</div></div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="table-wrap"><table class="data compact"><thead><tr><th>Prioritas</th><th class="num">Batas respons</th></tr></thead><tbody>
+          ${policy.map(row => `<tr><td><strong class="strong">${escapeHtml(row.name)}</strong></td><td class="num">${row.hours} jam</td></tr>`).join('')}
+        </tbody></table></div>
+      </div>
+      <div class="modal-foot"><button class="btn btn-primary" type="button" data-action="close-overlay">Tutup</button></div>`;
+  }
+
+  function ticketCsatModal(ticket) {
+    return `
+      <div class="modal-head">
+        <div><div class="eyebrow" style="margin-bottom:6px">Pusat Bantuan · CSAT</div><h2>Catat kepuasan tamu</h2><div class="sub">${escapeHtml(ticket.id)} · ${contactName(ticket.guest, ticket.guestPartnerId)}</div></div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="field"><label for="csat-rating">Rating (1–5)</label><select id="csat-rating"><option value="5">5 — Sangat puas</option><option value="4">4 — Puas</option><option value="3">3 — Cukup</option><option value="2">2 — Kurang</option><option value="1">1 — Sangat kurang</option></select></div>
+        <div class="field"><label for="csat-comment">Komentar</label><textarea id="csat-comment" placeholder="Catatan umpan balik tamu…"></textarea></div>
+        <input id="csat-ticket-id" type="hidden" value="${ticket.numericId || ''}">
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" type="button" data-action="close-overlay">Batal</button>
+        <button class="btn btn-primary" type="button" data-action="submit-ticket-csat"><i data-lucide="smile-plus"></i>Simpan CSAT</button>
+      </div>`;
   }
 
   function ticketDetail() {
@@ -1473,16 +1563,18 @@
           </div>
         </div>
         <div class="ticket-props">
-          <div class="prop"><div class="l">Tamu</div><div class="v">${escapeHtml(t.guest)}</div></div>
+          <div class="prop"><div class="l">Tamu</div><div class="v">${contactName(t.guest, t.guestPartnerId)}</div></div>
           <div class="prop"><div class="l">Kamar</div><div class="v">${t.room}</div></div>
-          <div class="prop"><div class="l">Petugas</div><div class="v">${escapeHtml(t.assignee)}${t.assigneeRole ? `<span class="muted" style="font-weight:400">· ${t.assigneeRole}</span>` : ''}</div></div>
+          <div class="prop"><div class="l">Petugas</div><div class="v">${contactName(t.assignee, t.assigneePartnerId)}${t.assigneeRole ? `<span class="muted" style="font-weight:400">· ${t.assigneeRole}</span>` : ''}</div></div>
           <div class="prop"><div class="l">SLA</div><div class="v"><span class="sla-timer ${slaClass}" style="font-size:11.5px">${t.sla}</span></div></div>
         </div>
+        ${(t.attachments || []).length ? `<div style="margin-top:12px"><div class="drawer-section-title" style="margin-top:0">Lampiran</div><div style="display:flex;flex-wrap:wrap;gap:6px">${t.attachments.map(file => `<a class="btn btn-ghost btn-sm" href="${file.url}" target="_blank" rel="noopener"><i data-lucide="paperclip"></i>${escapeHtml(file.name)}</a>`).join('')}</div></div>` : ''}
         <div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:14px">
           ${!resolved && !t.mine ? `<button class="btn btn-ghost btn-sm" type="button" data-action="ticket-assign"><i data-lucide="user-check"></i>Tugaskan ke saya</button>` : ''}
           ${!resolved ? `<button class="btn btn-ghost btn-sm" type="button" data-action="ticket-resolve"><i data-lucide="check"></i>Tandai selesai</button>` : ''}
-          <button class="btn btn-quiet btn-sm" type="button" data-action="toast" data-message="Profil reservasi untuk ${escapeHtml(t.guest)} dibuka di versi lengkap."><i data-lucide="external-link"></i>Lihat masa tinggal tamu</button>
-          <button class="btn btn-quiet btn-sm" type="button" data-action="toast" data-message="Tiket dieskalasi ke manajer bertugas."><i data-lucide="flag"></i>Eskalasi</button>
+          ${t.reservationId ? `<button class="btn btn-quiet btn-sm" type="button" data-action="open-ticket-stay" data-reservation-id="${t.reservationId}"><i data-lucide="external-link"></i>Lihat masa tinggal tamu</button>` : ''}
+          <button class="btn btn-quiet btn-sm" type="button" data-action="ticket-escalate" data-id="${t.numericId}"><i data-lucide="flag"></i>Eskalasi</button>
+          ${resolved ? (t.csatRating ? `<span class="chip inhouse"><i data-lucide="smile-plus"></i>CSAT ${t.csatRating}/5</span>` : `<button class="btn btn-quiet btn-sm" type="button" data-action="open-ticket-csat" data-id="${t.numericId}"><i data-lucide="smile-plus"></i>Catat CSAT</button>`) : ''}
         </div>
       </div>
       <div class="ticket-feed">
@@ -1490,12 +1582,13 @@
       </div>
       <div class="ticket-compose">
         <div class="compose-box">
-          <textarea id="ticket-reply" rows="1" placeholder="${resolved ? 'Tiket ini sudah selesai. Buka kembali untuk membalas…' : 'Balas ' + escapeHtml(t.guest) + '…'}" ${resolved ? 'disabled' : ''} aria-label="Balas"></textarea>
+          <textarea id="ticket-reply" rows="1" placeholder="${resolved ? 'Tiket ini sudah selesai. Buka kembali untuk membalas…' : state.ticketInternal ? 'Tulis catatan internal (tidak terlihat tamu)…' : 'Balas ' + escapeHtml(t.guest) + '…'}" ${resolved ? 'disabled' : ''} aria-label="${state.ticketInternal ? 'Catatan internal' : 'Balas'}"></textarea>
           <div class="compose-tools">
-            <button type="button" data-action="toast" data-message="Pemilih lampiran dibuka di versi lengkap." aria-label="Lampirkan berkas"><i data-lucide="paperclip"></i></button>
-            <button type="button" data-action="toast" data-message="Balasan cepat tersedia dari basis pengetahuan." aria-label="Balasan cepat"><i data-lucide="zap"></i></button>
-            <button type="button" data-action="toast" data-message="Catatan internal tidak terlihat oleh tamu." aria-label="Catatan internal"><i data-lucide="lock"></i></button>
+            <button type="button" data-action="ticket-attach" data-id="${t.numericId || ''}" aria-label="Lampirkan berkas"><i data-lucide="paperclip"></i></button>
+            <button type="button" data-action="open-ticket-quick-replies" aria-label="Balasan cepat"><i data-lucide="zap"></i></button>
+            <button type="button" data-action="toggle-ticket-internal" aria-label="Catatan internal" class="${state.ticketInternal ? 'active' : ''}"><i data-lucide="lock"></i></button>
           </div>
+          <input id="ticket-attachment-file" type="file" data-ticket-id="${t.numericId || ''}" aria-label="Unggah lampiran tiket" style="display:none">
         </div>
         <button class="btn btn-primary" type="button" data-action="send-reply" ${resolved ? 'disabled' : ''}><i data-lucide="send"></i>Kirim</button>
       </div>`;
@@ -1506,14 +1599,14 @@
     const risk = counts.risk;
     return `
       ${pageHead(`
-        <button class="btn btn-ghost" type="button" data-action="toast" data-message="Kebijakan SLA dikelola di pengaturan Odoo Helpdesk."><i data-lucide="settings-2"></i>Kebijakan SLA</button>
+        <button class="btn btn-ghost" type="button" data-action="open-ticket-sla"><i data-lucide="settings-2"></i>Kebijakan SLA</button>
         <button class="btn btn-primary" type="button" data-action="new-ticket"><i data-lucide="plus"></i>Tiket baru</button>
       `)}
       <div class="stat-grid">
         ${kpi('Permintaan terbuka', 'headphones', 'gold', String(counts.open), `<span class="kpi-note">${TICKETS.filter(t => t.status === 'open' && t.priority === 'high').length} prioritas tinggi</span>`)}
         ${kpi('Respons pertama dalam SLA', 'timer-reset', 'green', '96<span class="unit">%</span>', kpiDelta('2,1 poin', 'dibanding pekan lalu'))}
         ${kpi('SLA berisiko', 'triangle-alert', '', String(risk), `<span class="kpi-note">${risk ? 'Perlu dibalas sekarang' : 'Tidak ada pelanggaran terbuka'}</span>`)}
-        ${kpi('Kepuasan tamu', 'smile-plus', 'teal', '4,8<span class="unit">/5</span>', `<span class="kpi-note">112 tanggapan bulan ini</span>`)}
+        ${kpi('Kepuasan tamu', 'smile-plus', 'teal', `${BOOT.ticketCsatAverage ? String(BOOT.ticketCsatAverage).replace('.', ',') : '—'}<span class="unit">/5</span>`, `<span class="kpi-note">${BOOT.ticketCsatCount || 0} tanggapan tercatat</span>`)}
       </div>
 
       <div class="grid-12" style="align-items:start">
@@ -1560,6 +1653,119 @@
   /* ------------------------------------------------------------------------
      Website & Booking
      ------------------------------------------------------------------------ */
+  function bookingRatePlansModal(data) {
+    const plans = (data && data.plans) || [];
+    return `
+      <div class="modal-head">
+        <div><div class="eyebrow" style="margin-bottom:6px">Situs web · rencana tarif</div><h2>Rencana tarif &amp; pricelist</h2><div class="sub">${plans.length} rencana tarif tertaut ke product.pricelist</div></div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        ${plans.length ? `<div class="table-wrap"><table class="data compact"><thead><tr><th>Rencana tarif</th><th>Tipe kamar</th><th class="num">Diskon</th><th>Pricelist base</th></tr></thead><tbody>
+          ${plans.map(plan => `<tr><td><strong class="strong">${escapeHtml(plan.name)}</strong><span class="sub">${escapeHtml(plan.code)}</span></td><td>${escapeHtml(plan.roomType)}</td><td class="num">${Number(plan.discount || 0)}%</td><td>${escapeHtml(plan.pricelist || '—')}</td></tr>`).join('')}
+        </tbody></table></div>` : '<div class="notice info"><i data-lucide="info"></i><div>Belum ada rencana tarif.</div></div>'}
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" type="button" data-action="open-booking-rate-plan-create"><i data-lucide="plus"></i>Buat rencana</button>
+        <button class="btn btn-primary" type="button" data-action="close-overlay">Tutup</button>
+      </div>`;
+  }
+
+  function bookingRatePlanCreateModal() {
+    const rooms = BOOT.roomTypes || [];
+    return `
+      <div class="modal-head">
+        <div><div class="eyebrow" style="margin-bottom:6px">Situs web · rencana tarif</div><h2>Buat rencana tarif</h2><div class="sub">Rencana baru otomatis membuat product.pricelist base.</div></div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="field"><label for="brp-name">Nama</label><input id="brp-name" placeholder="mis. Promo Akhir Tahun" autocomplete="off"></div>
+          <div class="field"><label for="brp-code">Kode</label><input id="brp-code" placeholder="promo-akhir-tahun" autocomplete="off"></div>
+          <div class="field"><label for="brp-discount">Diskon (%)</label><input id="brp-discount" type="number" min="0" max="100" step="1" value="10"></div>
+          <div class="field"><label for="brp-room">Tipe kamar</label><select id="brp-room"><option value="">Semua tipe kamar</option>${rooms.map(room => `<option value="${room.id}">${escapeHtml(room.name)}</option>`).join('')}</select></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" type="button" data-action="close-overlay">Batal</button>
+        <button class="btn btn-primary" type="button" data-action="submit-booking-rate-plan"><i data-lucide="sliders-horizontal"></i>Simpan rencana</button>
+      </div>`;
+  }
+
+  function bookingCalendarModal(data) {
+    const columns = (data && data.columns) || [];
+    const days = (data && data.days) || [];
+    return `
+      <div class="modal-head">
+        <div><div class="eyebrow" style="margin-bottom:6px">Situs web · kalender tarif</div><h2>Kalender tarif 7 hari</h2><div class="sub">${escapeHtml(data.ratePlan || '')} · tarif per malam dan kamar tersedia</div></div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="table-wrap"><table class="data compact"><thead><tr><th>Tanggal</th>${columns.map(column => `<th class="num">${escapeHtml(column.name)}</th>`).join('')}</tr></thead><tbody>
+          ${days.map(day => `<tr><td><strong class="strong">${escapeHtml(day.label)}</strong><span class="sub">${escapeHtml(day.date)}</span></td>${day.cells.map(cell => `<td class="num">${rupiahShort(cell.rate)}<span class="sub">${cell.available} tersedia</span></td>`).join('')}</tr>`).join('')}
+        </tbody></table></div>
+      </div>
+      <div class="modal-foot"><button class="btn btn-primary" type="button" data-action="close-overlay">Tutup</button></div>`;
+  }
+
+  function bookingDailyModal(data) {
+    const rows = (data && data.rows) || [];
+    return `
+      <div class="modal-head">
+        <div><div class="eyebrow" style="margin-bottom:6px">Situs web · analitik harian</div><h2>Pemesanan langsung harian</h2><div class="sub">${rows.length} hari dengan pemesanan · sumber web dan aplikasi</div></div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        ${rows.length ? `<div class="table-wrap"><table class="data compact"><thead><tr><th>Tanggal</th><th class="num">Pemesanan</th><th class="num">Malam</th><th class="num">Pendapatan</th><th class="num">ADR</th></tr></thead><tbody>
+          ${rows.map(row => `<tr><td>${escapeHtml(row.date)}</td><td class="num">${row.count}</td><td class="num">${row.nights}</td><td class="num">${rupiahShort(row.revenue)}</td><td class="num">${rupiahShort(row.adr)}</td></tr>`).join('')}
+        </tbody></table></div>` : '<div class="notice info"><i data-lucide="info"></i><div>Belum ada pemesanan langsung dalam 30 hari.</div></div>'}
+      </div>
+      <div class="modal-foot"><button class="btn btn-primary" type="button" data-action="close-overlay">Tutup</button></div>`;
+  }
+
+  function spaAppointmentsModal(data) {
+    const rows = (data && data.appointments) || [];
+    return `
+      <div class="modal-head">
+        <div><div class="eyebrow" style="margin-bottom:6px">Spa · appointment</div><h2>Jadwal appointment spa</h2><div class="sub">${rows.length} appointment · alur booking custom CE</div></div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        ${rows.length ? `<div class="table-wrap"><table class="data compact"><thead><tr><th>Waktu</th><th>Tamu</th><th>Layanan</th><th>Terapis</th><th>Status</th></tr></thead><tbody>
+          ${rows.map(row => `<tr><td><strong class="strong">${escapeHtml(row.startLabel)}</strong><span class="sub">${row.duration} menit · sampai ${escapeHtml(row.endLabel)}</span></td><td>${contactName(row.guest, row.partnerId)}</td><td>${productName(row.service, row.productId)}</td><td>${row.therapist ? contactName(row.therapist) : '—'}</td><td><span class="chip ${row.statusCode === 'cancelled' ? 'dueout' : row.statusCode === 'completed' ? 'confirmed' : 'inhouse'}">${escapeHtml(row.status)}</span></td></tr>`).join('')}
+        </tbody></table></div>` : '<div class="notice info"><i data-lucide="info"></i><div>Belum ada appointment spa.</div></div>'}
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" type="button" data-action="open-spa-booking"><i data-lucide="plus"></i>Booking spa</button>
+        <button class="btn btn-primary" type="button" data-action="close-overlay">Tutup</button>
+      </div>`;
+  }
+
+  function spaBookingModal(data) {
+    const members = BOOT.members || [];
+    const services = (data && data.services) || [];
+    const therapists = (data && data.therapists) || [];
+    return `
+      <div class="modal-head">
+        <div><div class="eyebrow" style="margin-bottom:6px">Spa · booking</div><h2>Booking appointment spa</h2><div class="sub">Validasi bentrok terapis dan durasi layanan.</div></div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="field"><label for="spa-member">Anggota tamu</label><select id="spa-member">${members.map(m => `<option value="${m.numericId}">${escapeHtml(m.name)}</option>`).join('')}</select></div>
+          <div class="field"><label for="spa-service">Layanan</label><select id="spa-service">${services.map(s => `<option value="${s.id}">${escapeHtml(s.name)}</option>`).join('')}</select></div>
+          <div class="field"><label for="spa-therapist">Terapis</label><select id="spa-therapist"><option value="">Tanpa terapis</option>${therapists.map(t => `<option value="${t.id}">${escapeHtml(t.name)}</option>`).join('')}</select></div>
+          <div class="field"><label for="spa-start">Mulai</label><input id="spa-start" type="datetime-local" value="${BOOT.todayIso || ''}T10:00"></div>
+          <div class="field"><label for="spa-duration">Durasi (menit)</label><input id="spa-duration" type="number" min="15" step="15" value="60"></div>
+          <div class="field"><label for="spa-notes">Catatan</label><input id="spa-notes" placeholder="Permintaan khusus…"></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" type="button" data-action="close-overlay">Batal</button>
+        <button class="btn btn-primary" type="button" data-action="submit-spa-booking"><i data-lucide="flower-2"></i>Simpan appointment</button>
+      </div>`;
+  }
+
   function viewBooking() {
     const funnel = (BOOT.webFunnel && BOOT.webFunnel.length ? BOOT.webFunnel : [
       { label: 'Sesi', value: 28400, conv: '100%' },
@@ -1577,7 +1783,8 @@
     const bookingStatusClass = status => status === 'Confirmed' ? 'confirmed' : status === 'Checked in' ? 'inhouse' : 'neutral';
     return `
       ${pageHead(`
-        <button class="btn btn-ghost" type="button" data-action="toast" data-message="Pembuat rencana tarif dibuka di modul lengkap."><i data-lucide="sliders-horizontal"></i>Rencana tarif</button>
+        <button class="btn btn-ghost" type="button" data-action="open-spa-appointments"><i data-lucide="flower-2"></i>Spa</button>
+        <button class="btn btn-ghost" type="button" data-action="open-booking-rate-plans"><i data-lucide="sliders-horizontal"></i>Rencana tarif</button>
         <a class="btn btn-primary" href="/mai-hms/site" target="_blank" rel="noopener"><i data-lucide="external-link"></i>Buka situs web</a>
       `)}
       <div class="stat-grid">
@@ -1611,7 +1818,7 @@
                 <div class="sb-field"><div class="l">Check-in</div><div class="v">${TODAY_SHORT}</div></div>
                 <div class="sb-field"><div class="l">Check-out</div><div class="v">${BOOT.defaultCheckoutShort || '21 Des 2026'}</div></div>
                 <div class="sb-field"><div class="l">Tamu</div><div class="v">2 dewasa</div></div>
-                <button class="btn btn-gold" type="button" data-action="toast" data-message="Ini membuka alur pemesanan lengkap di prototipe situs web.">Cek tarif <i data-lucide="arrow-right"></i></button>
+                <a class="btn btn-gold" href="/mai-hms/book" target="_blank" rel="noopener">Cek tarif <i data-lucide="arrow-right"></i></a>
               </div>
             </div>
             <div class="chart-legend" style="margin-top:14px;justify-content:space-between">
@@ -1628,7 +1835,7 @@
               <div class="card-title"><i data-lucide="filter"></i>Corong pemesanan langsung</div>
               <div class="card-sub">30 hari terakhir · situs web dan aplikasi</div>
             </div>
-            <div class="segmented"><button class="active" type="button">30 hari</button><button type="button" data-action="toast" data-message="Tampilan harian tersedia di versi analitik lengkap.">Harian</button></div>
+            <div class="segmented"><button class="active" type="button">30 hari</button><button type="button" data-action="open-booking-daily">Harian</button></div>
           </div>
           <div class="card-body">
             <div class="mini-metrics" style="margin-bottom:18px">
@@ -1656,7 +1863,7 @@
               <div class="card-title"><i data-lucide="calendar-check"></i>Pemesanan langsung terbaru</div>
               <div class="card-sub">Dibayar di sagararesort.com atau aplikasi tamu</div>
             </div>
-            <button class="btn btn-quiet btn-sm" type="button" data-action="toast" data-message="Semua pemesanan langsung dibuka di daftar pemesanan lengkap.">Lihat semua <i data-lucide="arrow-right"></i></button>
+            <button class="btn btn-quiet btn-sm" type="button" data-action="go" data-route="reservations">Lihat semua <i data-lucide="arrow-right"></i></button>
           </div>
           <div class="table-wrap" style="margin-top:8px">
             <table class="data">
@@ -1664,7 +1871,7 @@
               <tbody>
                 ${DIRECT_BOOKINGS.map(b => `
                   <tr>
-                    <td><div class="person"><span class="avatar sm rose">${initials(b.guest)}</span><div class="person-copy"><strong>${b.guest}</strong></div></div></td>
+                    <td><div class="person"><span class="avatar sm rose">${initials(b.guest)}</span><div class="person-copy"><strong>${contactName(b.guest, b.partnerId)}</strong></div></div></td>
                     <td><strong class="strong">${b.id}</strong><span class="sub">Langsung</span></td>
                     <td>${b.roomType}<span class="sub">${b.nights} malam</span></td>
                     <td>${b.dates}<span class="sub">Des 2026</span></td>
@@ -1717,7 +1924,7 @@
                   </div>`).join('')}
               </div>
             </div>
-            <div class="card-foot"><span>Tarif termasuk pajak &amp; layanan</span><button class="btn btn-quiet btn-sm" type="button" data-action="toast" data-message="Kalender tarif dibuka di versi lengkap.">Kalender tarif <i data-lucide="arrow-right"></i></button></div>
+            <div class="card-foot"><span>Tarif termasuk pajak &amp; layanan</span><button class="btn btn-quiet btn-sm" type="button" data-action="open-booking-calendar">Kalender tarif <i data-lucide="arrow-right"></i></button></div>
           </section>
         </div>
       </div>`;
@@ -1726,6 +1933,108 @@
   /* ------------------------------------------------------------------------
      Memberships & Loyalty
      ------------------------------------------------------------------------ */
+  function loyaltyMemberModal() {
+    const tiers = BOOT.loyaltyTiers || [];
+    return `
+      <div class="modal-head">
+        <div><div class="eyebrow" style="margin-bottom:6px">Keanggotaan · pendaftaran</div><h2>Daftarkan anggota</h2><div class="sub">Membuat kontak, anggota, dan kartu loyalitas base.</div></div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="field"><label for="lm-name">Nama</label><input id="lm-name" placeholder="Nama tamu" autocomplete="off"></div>
+          <div class="field"><label for="lm-email">Email</label><input id="lm-email" type="email" placeholder="tamu@example.com" autocomplete="off"></div>
+          <div class="field"><label for="lm-phone">Telepon</label><input id="lm-phone" placeholder="+62…" autocomplete="off"></div>
+          <div class="field"><label for="lm-tier">Tingkat</label><select id="lm-tier">${tiers.map(tier => `<option value="${tier.id}">${escapeHtml(tier.name)}</option>`).join('')}</select></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" type="button" data-action="close-overlay">Batal</button>
+        <button class="btn btn-primary" type="button" data-action="submit-loyalty-member"><i data-lucide="user-plus"></i>Daftarkan</button>
+      </div>`;
+  }
+
+  function loyaltyLedgerModal(data) {
+    const rows = (data && data.rows) || [];
+    return `
+      <div class="modal-head">
+        <div><div class="eyebrow" style="margin-bottom:6px">Keanggotaan · loyalitas base</div><h2>Buku besar anggota</h2><div class="sub">${rows.length} mutasi poin dari loyalty.history</div></div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        ${rows.length ? `<div class="table-wrap"><table class="data compact"><thead><tr><th>Tanggal</th><th>Anggota</th><th>Keterangan</th><th class="num">Masuk</th><th class="num">Keluar</th></tr></thead><tbody>
+          ${rows.map(row => `<tr><td>${escapeHtml(row.date)}</td><td><strong class="strong">${escapeHtml(row.member)}</strong><span class="sub">${escapeHtml(row.card)}</span></td><td>${escapeHtml(row.description)}</td><td class="num">${row.issued ? '+' + fmt(row.issued) : '—'}</td><td class="num">${row.used ? '−' + fmt(row.used) : '—'}</td></tr>`).join('')}
+        </tbody></table></div>` : '<div class="notice info"><i data-lucide="info"></i><div>Belum ada mutasi poin base.</div></div>'}
+      </div>
+      <div class="modal-foot"><button class="btn btn-primary" type="button" data-action="close-overlay">Tutup</button></div>`;
+  }
+
+  function loyaltyCampaignModal() {
+    return `
+      <div class="modal-head">
+        <div><div class="eyebrow" style="margin-bottom:6px">Keanggotaan · kampanye</div><h2>Kampanye baru</h2><div class="sub">Kampanye tersimpan sebagai mai.loyalty.campaign.</div></div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="field"><label for="lc-name">Nama kampanye</label><input id="lc-name" placeholder="mis. Liburan akhir tahun" autocomplete="off"></div>
+        <div class="field"><label for="lc-desc">Deskripsi</label><textarea id="lc-desc" placeholder="Ruang lingkup dan mekanisme kampanye…"></textarea></div>
+        <div class="field"><label for="lc-icon">Ikon</label><select id="lc-icon"><option value="gift">Gift</option><option value="megaphone">Megaphone</option><option value="star">Star</option><option value="heart">Heart</option></select></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" type="button" data-action="close-overlay">Batal</button>
+        <button class="btn btn-primary" type="button" data-action="submit-loyalty-campaign"><i data-lucide="megaphone"></i>Simpan kampanye</button>
+      </div>`;
+  }
+
+  function loyaltyVouchersModal(data) {
+    const vouchers = (data && data.vouchers) || [];
+    const members = BOOT.members || [];
+    return `
+      <div class="modal-head">
+        <div><div class="eyebrow" style="margin-bottom:6px">Keanggotaan · voucher</div><h2>Voucher &amp; pemakaian</h2><div class="sub">${vouchers.length} voucher · pencegahan klaim ganda per anggota</div></div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        ${vouchers.length ? `<div class="table-wrap"><table class="data compact"><thead><tr><th>Voucher</th><th>Kampanye</th><th class="num">Potongan</th><th class="num">Terpakai</th><th>Status</th></tr></thead><tbody>
+          ${vouchers.map(v => `<tr><td><strong class="strong">${escapeHtml(v.name)}</strong><span class="sub">${escapeHtml(v.code)}</span></td><td>${escapeHtml(v.campaign)}</td><td class="num">${rupiahShort(v.discount)}</td><td class="num">${v.used}/${v.maxUses}</td><td><span class="chip ${v.status === 'Aktif' ? 'inhouse' : 'dueout'}">${escapeHtml(v.status)}</span></td></tr>`).join('')}
+        </tbody></table></div>` : '<div class="notice info"><i data-lucide="info"></i><div>Belum ada voucher.</div></div>'}
+        <div class="drawer-section-title">Redeem voucher</div>
+        <div class="form-grid">
+          <div class="field"><label for="lv-code">Kode</label><input id="lv-code" placeholder="mis. AKHIRTAHUN" autocomplete="off"></div>
+          <div class="field"><label for="lv-member">Anggota</label><select id="lv-member">${members.map(m => `<option value="${m.numericId}">${escapeHtml(m.name)} · ${escapeHtml(m.membershipNo || '')}</option>`).join('')}</select></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" type="button" data-action="open-loyalty-voucher-create"><i data-lucide="plus"></i>Buat voucher</button>
+        <button class="btn btn-ghost" type="button" data-action="close-overlay">Tutup</button>
+        <button class="btn btn-primary" type="button" data-action="redeem-loyalty-voucher"><i data-lucide="ticket"></i>Redeem</button>
+      </div>`;
+  }
+
+  function loyaltyVoucherCreateModal() {
+    const campaigns = BOOT.loyaltyCampaigns || [];
+    return `
+      <div class="modal-head">
+        <div><div class="eyebrow" style="margin-bottom:6px">Keanggotaan · voucher</div><h2>Buat voucher</h2><div class="sub">Kuota dan masa berlaku disimpan di voucher.</div></div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="field"><label for="lvc-name">Nama voucher</label><input id="lvc-name" autocomplete="off"></div>
+          <div class="field"><label for="lvc-code">Kode</label><input id="lvc-code" autocomplete="off" placeholder="AKHIRTAHUN"></div>
+          <div class="field"><label for="lvc-campaign">Kampanye</label><select id="lvc-campaign"><option value="">— Tanpa kampanye —</option>${campaigns.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('')}</select></div>
+          <div class="field"><label for="lvc-discount">Potongan (Rp)</label><input id="lvc-discount" type="number" min="1" step="1000" value="100000"></div>
+          <div class="field"><label for="lvc-max">Maksimal pemakaian</label><input id="lvc-max" type="number" min="1" step="1" value="10"></div>
+          <div class="field"><label for="lvc-from">Berlaku dari</label><input id="lvc-from" type="date" value="${BOOT.todayIso || ''}"></div>
+          <div class="field"><label for="lvc-to">Berlaku sampai</label><input id="lvc-to" type="date"></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" type="button" data-action="close-overlay">Batal</button>
+        <button class="btn btn-primary" type="button" data-action="submit-loyalty-voucher-create"><i data-lucide="ticket"></i>Simpan voucher</button>
+      </div>`;
+  }
+
   function viewLoyalty() {
     const tiers = (BOOT.loyaltyTiers && BOOT.loyaltyTiers.length ? BOOT.loyaltyTiers : [
       { key: 'island', label: 'Tingkat 01', name: 'Island Club', count: 0, earn: 'Dapatkan 10 poin / Rp 1.000', benefits: 'Tarif anggota · minuman selamat datang · check-out terlambat 12.00', icon: 'shell' },
@@ -1733,10 +2042,12 @@
       { key: 'reserve', label: 'Tingkat 03', name: 'Sagara Reserve', count: 0, earn: 'Dapatkan 15 poin / Rp 1.000', benefits: 'Semua manfaat Circle · transfer bandara · check-out 16.00', icon: 'crown' }
     ]);
     const loyalty = BOOT.loyaltyMetrics || { members: 0, active90: 0, pointsLiability: 0, memberRevenueShare: 0 };
+    const members = [...MEMBERS].sort((a, b) => state.loyaltySort === 'recent' ? String(b.last || '').localeCompare(String(a.last || '')) : (b.value || 0) - (a.value || 0));
     return `
       ${pageHead(`
-        <button class="btn btn-ghost" type="button" data-action="toast" data-message="Tautan pendaftaran anggota disalin ke papan klip."><i data-lucide="user-plus"></i>Daftarkan anggota</button>
-        <button class="btn btn-primary" type="button" data-action="toast" data-message="Pembuat kampanye dibuka di modul lengkap."><i data-lucide="megaphone"></i>Kampanye baru</button>
+        <button class="btn btn-ghost" type="button" data-action="open-loyalty-member"><i data-lucide="user-plus"></i>Daftarkan anggota</button>
+        <button class="btn btn-ghost" type="button" data-action="open-loyalty-vouchers"><i data-lucide="ticket"></i>Voucher</button>
+        <button class="btn btn-primary" type="button" data-action="open-loyalty-campaign"><i data-lucide="megaphone"></i>Kampanye baru</button>
       `)}
       <div class="stat-grid">
         ${kpi('Anggota', 'users-round', '', fmt(loyalty.members || 0), kpiDelta('6,4%', 'dibanding bulan lalu'), sparkline([8.2, 8.8, 9.3, 10.1, 10.9, 11.7, 12.5], '#714B67'))}
@@ -1766,15 +2077,15 @@
               <div class="card-title"><i data-lucide="star"></i>Anggota teratas</div>
               <div class="card-sub">Diurutkan berdasarkan nilai seumur hidup · 12 bulan terakhir</div>
             </div>
-            <div class="segmented" aria-label="Filter anggota"><button class="active" type="button">Nilai seumur hidup</button><button type="button" data-action="toast" data-message="Pengurutan daftar anggota tersedia di modul lengkap.">Menginap terbaru</button></div>
+            <div class="segmented" aria-label="Filter anggota"><button class="${state.loyaltySort === 'value' ? 'active' : ''}" type="button" data-action="loyalty-sort" data-sort="value">Nilai seumur hidup</button><button class="${state.loyaltySort === 'recent' ? 'active' : ''}" type="button" data-action="loyalty-sort" data-sort="recent">Menginap terbaru</button></div>
           </div>
           <div class="table-wrap" style="margin-top:8px">
             <table class="data member-table">
               <thead><tr><th>Anggota</th><th>Tingkat</th><th class="num">Malam</th><th class="num">Poin</th><th>Menginap terakhir</th><th class="num">Nilai seumur hidup</th></tr></thead>
               <tbody>
-                ${MEMBERS.map(m => `
+                ${members.map(m => `
                   <tr>
-                    <td><div class="person"><span class="avatar sm ${m.avatar}">${m.initials}</span><div class="person-copy"><strong>${m.name}</strong><small>Anggota sejak 2023</small></div></div></td>
+                    <td><div class="person"><span class="avatar sm ${m.avatar}">${m.initials}</span><div class="person-copy"><strong>${contactName(m.name, m.partnerId)}</strong><small>Anggota sejak 2023</small></div></div></td>
                     <td><span class="chip ${TIER_CHIP[m.tier] || 'neutral'}">${m.tier}</span></td>
                     <td class="num">${m.nights}</td>
                     <td class="num"><span class="member-points">${fmt(m.points)}</span></td>
@@ -1784,7 +2095,7 @@
               </tbody>
             </table>
           </div>
-          <div class="card-foot"><span>Poin diperoleh dari pengeluaran yang memenuhi syarat dan kedaluwarsa setelah 24 bulan</span><button class="btn btn-quiet btn-sm" type="button" data-action="toast" data-message="Buku besar anggota lengkap dibuka di modul Loyalitas.">Buku besar anggota <i data-lucide="arrow-right"></i></button></div>
+          <div class="card-foot"><span>Poin diperoleh dari pengeluaran yang memenuhi syarat dan kedaluwarsa setelah 24 bulan</span><button class="btn btn-quiet btn-sm" type="button" data-action="open-loyalty-ledger">Buku besar anggota <i data-lucide="arrow-right"></i></button></div>
         </section>
 
         <div class="col-4 stack">
@@ -1850,19 +2161,20 @@
     }).join('');
   }
 
-  function invoiceTable(compact = false) {
+  function invoiceTable(compact = false, rows = INVOICES) {
     return `
       <div class="table-wrap">
         <table class="data ${compact ? 'compact' : ''}">
-          <thead><tr><th>Pelanggan</th><th>Faktur</th><th>Jatuh tempo</th><th class="num">Jumlah</th><th>Status</th></tr></thead>
+          <thead><tr><th>Pelanggan</th><th>Faktur</th><th>Jatuh tempo</th><th class="num">Jumlah</th><th>Status</th><th></th></tr></thead>
           <tbody>
-            ${INVOICES.map(inv => `
+            ${rows.map(inv => `
               <tr>
-                <td><div class="person"><span class="avatar sm ${inv.avatar}">${inv.initials}</span><div class="person-copy"><strong>${inv.customer}</strong><small>${inv.aging}</small></div></div></td>
+                <td><div class="person"><span class="avatar sm ${inv.avatar}">${inv.initials}</span><div class="person-copy"><strong>${contactName(inv.customer, inv.partnerId)}</strong><small>${inv.aging}</small></div></div></td>
                 <td><strong class="strong">${inv.id}</strong><span class="sub">${inv.date}</span></td>
                 <td>${inv.due}<span class="sub">${inv.status === 'Overdue' ? 'Lewat jatuh tempo' : 'Tempo 15 hari'}</span></td>
                 <td class="num">${rupiahShort(inv.amount)}</td>
                 <td><span class="chip ${financeStatusClass(inv.status)}">${FIN_STATUS_LABEL[inv.status] || inv.status}</span></td>
+                <td>${inv.status === 'Paid' || !inv.residual ? '<span class="sub">Lunas</span>' : `<button class="btn btn-quiet btn-sm" type="button" data-action="open-finance-payment" data-kind="invoice" data-move-id="${inv.moveId}">Bayar</button>`}</td>
               </tr>`).join('')}
           </tbody>
         </table>
@@ -1873,15 +2185,16 @@
     return `
       <div class="table-wrap">
         <table class="data">
-          <thead><tr><th>Pemasok</th><th>Tagihan</th><th>Jatuh tempo</th><th class="num">Jumlah</th><th>Status</th></tr></thead>
+          <thead><tr><th>Pemasok</th><th>Tagihan</th><th>Jatuh tempo</th><th class="num">Jumlah</th><th>Status</th><th></th></tr></thead>
           <tbody>
             ${BILLS.map(bill => `
               <tr>
-                <td><div class="person"><span class="avatar sm slate">${initials(bill.vendor.replace(/—.*/, '').replace('PT ', ''))}</span><div class="person-copy"><strong>${bill.vendor}</strong><small>${bill.category}</small></div></div></td>
+                <td><div class="person"><span class="avatar sm slate">${initials(bill.vendor.replace(/—.*/, '').replace('PT ', ''))}</span><div class="person-copy"><strong>${contactName(bill.vendor, bill.partnerId)}</strong><small>${bill.category}</small></div></div></td>
                 <td><strong class="strong">${bill.id}</strong><span class="sub">${bill.date}</span></td>
                 <td>${bill.due}<span class="sub">${bill.status === 'Paid' ? 'Lunas' : 'Tempo 14 hari'}</span></td>
                 <td class="num">${rupiahShort(bill.amount)}</td>
                 <td><span class="chip ${financeStatusClass(bill.status)}">${FIN_STATUS_LABEL[bill.status] || bill.status}</span></td>
+                <td>${bill.status === 'Paid' || !bill.residual ? '<span class="sub">Lunas</span>' : `<button class="btn btn-quiet btn-sm" type="button" data-action="open-finance-payment" data-kind="bill" data-move-id="${bill.moveId}">Bayar</button>`}</td>
               </tr>`).join('')}
           </tbody>
         </table>
@@ -1917,12 +2230,16 @@
           </div>
           <div class="notice" style="margin-top:15px"><i data-lucide="clock-3"></i><div>Tersisa ${remaining} tugas. Keuangan membutuhkan stock opname dan akrual gaji paling lambat pukul 16.00 agar tutup buku tetap di hari ke-3.</div></div>
         </div>
-        <div class="card-foot"><span>Penanggung jawab <strong style="color:var(--ink)">Putu Suardana</strong></span><button class="btn btn-quiet btn-sm" type="button" data-action="toast" data-message="Daftar periksa tutup buku dibuka di modul Akuntansi lengkap.">Buka daftar periksa <i data-lucide="arrow-right"></i></button></div>
+        <div class="card-foot"><span>Penanggung jawab <strong style="color:var(--ink)">${contactName('Putu Suardana')}</strong></span><button class="btn btn-quiet btn-sm" type="button" data-action="open-close-checklist">Buka daftar periksa <i data-lucide="arrow-right"></i></button></div>
       </section>`;
   }
 
   function financeOverview() {
     const overdueInvoices = INVOICES.filter(inv => inv.status === 'Overdue').length;
+    const totalRevenue = (PNL_ROWS.find(row => row.label === 'Total pendapatan') || {}).actual || 0;
+    const netProfit = (PNL_ROWS.find(row => row.label === 'Laba bersih') || {}).actual || 0;
+    const netMargin = totalRevenue ? (netProfit / totalRevenue * 100) : 0;
+    const marginLabel = `${netMargin.toFixed(1).replace('.', ',')}%`;
     return `
       <div class="grid-12" style="margin-top:0">
         <section class="card col-8">
@@ -1939,7 +2256,7 @@
               <tbody>${pnlRows()}</tbody>
             </table>
           </div>
-          <div class="card-foot"><span>Disiapkan oleh Akuntansi · diposting hingga 17 Des</span><span class="chip inhouse">Margin GOP 65,7%</span></div>
+          <div class="card-foot"><span>Berdasarkan jurnal posted · ${TODAY_SHORT}</span><span class="chip ${netMargin >= 0 ? 'inhouse' : 'high'}">Margin bersih ${marginLabel}</span></div>
         </section>
         ${closingCard()}
       </div>
@@ -1973,7 +2290,7 @@
             <table class="data compact">
               <thead><tr><th>Pelanggan</th><th class="num">Jumlah</th><th>Status</th></tr></thead>
               <tbody>
-                ${INVOICES.slice(0, 4).map(inv => `<tr><td><strong class="strong">${inv.customer}</strong><span class="sub">${inv.id}</span></td><td class="num">${rupiahShort(inv.amount)}</td><td><span class="chip ${financeStatusClass(inv.status)}">${FIN_STATUS_LABEL[inv.status] || inv.status}</span></td></tr>`).join('')}
+                ${INVOICES.slice(0, 4).map(inv => `<tr><td><strong class="strong">${contactName(inv.customer, inv.partnerId)}</strong><span class="sub">${inv.id}</span></td><td class="num">${rupiahShort(inv.amount)}</td><td><span class="chip ${financeStatusClass(inv.status)}">${FIN_STATUS_LABEL[inv.status] || inv.status}</span></td></tr>`).join('')}
               </tbody>
             </table>
           </div>
@@ -1984,22 +2301,24 @@
 
   function financeReceivables() {
     const finance = BOOT.financeMetric || { receivablesTotal: 0, receivablesCount: 0, receivablesOver90: 0 };
+    const over90 = (AGING.find(bucket => bucket.label === '90+ hari') || {}).amount || 0;
+    const visibleInvoices = state.financeOverdue ? INVOICES.filter(inv => inv.status === 'Overdue') : INVOICES;
     return `
       <div class="grid-12" style="margin-top:0">
         <section class="card col-8">
           <div class="card-head">
             <div><div class="card-title"><i data-lucide="receipt-text"></i>Piutang usaha</div><div class="card-sub">Faktur terbuka · ${rupiahShort(finance.receivablesTotal)} belum tertagih</div></div>
-            <div class="segmented"><button class="active" type="button">Semua</button><button type="button" data-action="toast" data-message="Filter lewat jatuh tempo tersedia di modul lengkap.">Lewat jatuh tempo</button></div>
+            <div class="segmented"><button class="${state.financeOverdue ? "" : "active"}" type="button" data-action="finance-overdue-toggle" data-overdue="0">Semua</button><button class="${state.financeOverdue ? "active" : ""}" type="button" data-action="finance-overdue-toggle" data-overdue="1">Lewat jatuh tempo</button></div>
           </div>
-          <div style="margin-top:8px">${invoiceTable()}</div>
-          <div class="card-foot"><span>${INVOICES.length} faktur tampil · ${finance.receivablesCount} terbuka di semua mata uang</span><button class="btn btn-quiet btn-sm" type="button" data-action="toast" data-message="Proses penagihan disiapkan untuk 3 akun lewat jatuh tempo.">Mulai proses penagihan <i data-lucide="arrow-right"></i></button></div>
+          <div style="margin-top:8px">${invoiceTable(false, visibleInvoices)}</div>
+          <div class="card-foot"><span>${visibleInvoices.length} faktur tampil · ${finance.receivablesCount} terbuka di semua mata uang</span><button class="btn btn-quiet btn-sm" type="button" data-action="start-dunning">Mulai proses penagihan <i data-lucide="arrow-right"></i></button></div>
         </section>
         <div class="col-4 stack">
           <section class="card">
             <div class="card-head"><div><div class="card-title"><i data-lucide="hourglass"></i>Umur piutang</div><div class="card-sub">Saldo belum tertagih menurut umur</div></div></div>
             <div class="card-body">
               ${AGING.map(a => `<div class="aging-row"><span>${a.label}</span><span class="bar-track"><span class="bar-fill ${a.color}" style="width:${Math.max(4, Math.round(a.amount / a.max * 100))}%"></span></span><span class="amount">${rupiahShort(a.amount)}</span></div>`).join('')}
-              <div class="notice" style="margin-top:14px"><i data-lucide="triangle-alert"></i><div>Rp 30 jt berumur lebih dari 90 hari. <strong style="font-weight:600">Satu akun agen perjalanan</strong> memerlukan rencana pembayaran.</div></div>
+              ${over90 > 0 ? `<div class="notice" style="margin-top:14px"><i data-lucide="triangle-alert"></i><div>${rupiahShort(over90)} berumur lebih dari 90 hari. <strong style="font-weight:600">Perlu rencana penagihan.</strong></div></div>` : `<div class="notice success" style="margin-top:14px"><i data-lucide="check-circle-2"></i><div>Tidak ada piutang berumur lebih dari 90 hari.</div></div>`}
             </div>
           </section>
           <section class="card">
@@ -2024,7 +2343,7 @@
         <section class="card col-8">
           <div class="card-head">
             <div><div class="card-title"><i data-lucide="hand-coins"></i>Utang usaha</div><div class="card-sub">Tagihan pemasok · jatuh tempo dalam 30 hari</div></div>
-            <button class="btn btn-quiet btn-sm" type="button" data-action="toast" data-message="Usulan pembayaran disiapkan untuk 4 tagihan.">Usulan pembayaran <i data-lucide="arrow-right"></i></button>
+            <button class="btn btn-quiet btn-sm" type="button" data-action="open-payment-proposal">Usulan pembayaran <i data-lucide="arrow-right"></i></button>
           </div>
           <div style="margin-top:8px">${billTable()}</div>
           <div class="card-foot"><span>${BILLS.length} tagihan tampil · rata-rata termin pemasok 21 hari</span><span class="chip dueout">${overdueBills} lewat jatuh tempo</span></div>
@@ -2056,13 +2375,41 @@
       </div>`;
   }
 
+  function financeForecastModal() {
+    const forecast = BOOT.financeForecast || { monthIncome: 0, monthExpense: 0, annualIncome: 0, annualExpense: 0, annualNet: 0, elapsedDays: 0, budgetRevenue: 0 };
+    const rows = BOOT.budgetRows || [];
+    return `
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow" style="margin-bottom:6px">Keuangan · anggaran</div>
+          <h2>Proyeksi bergulir</h2>
+          <div class="sub">Dari realisasi base sampai hari ke-${forecast.elapsedDays} bulan berjalan.</div>
+        </div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="stat-grid" style="margin-top:0">
+          ${kpi('Pendapatan bulan ini', 'trending-up', 'teal', rupiahKpi(forecast.monthIncome || 0))}
+          ${kpi('Proyeksi setahun', 'chart-line', 'gold', rupiahKpi(forecast.annualIncome || 0))}
+          ${kpi('Proyeksi beban setahun', 'receipt', 'rose', rupiahKpi(forecast.annualExpense || 0))}
+          ${kpi('Proyeksi laba setahun', 'wallet', 'green', rupiahKpi(forecast.annualNet || 0))}
+        </div>
+        <div class="table-wrap" style="margin-top:14px"><table class="data compact"><thead><tr><th>Pos anggaran</th><th>Akun base</th><th>Analitik</th><th class="num">Anggaran</th><th class="num">Realisasi base</th></tr></thead><tbody>
+          ${rows.map(row => `<tr><td><strong class="strong">${escapeHtml(row.label)}</strong></td><td>${escapeHtml(row.account || '—')}</td><td>${escapeHtml(row.analytic || '—')}</td><td class="num">${rupiahShort(row.budget)}</td><td class="num">${rupiahShort(row.actual)}</td></tr>`).join('')}
+        </tbody></table></div>
+      </div>
+      <div class="modal-foot"><button class="btn btn-primary" type="button" data-action="close-overlay">Tutup</button></div>`;
+  }
+
   function financeBudget() {
+    const forecast = BOOT.financeForecast || { monthIncome: 0, monthExpense: 0, annualIncome: 0, annualExpense: 0, annualNet: 0, budgetRevenue: 0, elapsedDays: 0 };
+    const expenseRows = BUDGET_ROWS.filter(row => !(row.label || '').toLowerCase().includes('pendapatan'));
     return `
       <div class="grid-12" style="margin-top:0">
         <section class="card col-8">
           <div class="card-head">
             <div><div class="card-title"><i data-lucide="chart-no-axes-combined"></i>Anggaran vs realisasi</div><div class="card-sub">Desember 2026 · tampilan manajemen</div></div>
-            <button class="btn btn-quiet btn-sm" type="button" data-action="toast" data-message="Model proyeksi bergulir dibuka.">Proyeksi bergulir <i data-lucide="arrow-right"></i></button>
+            <button class="btn btn-quiet btn-sm" type="button" data-action="open-finance-forecast">Proyeksi bergulir <i data-lucide="arrow-right"></i></button>
           </div>
           <div class="table-wrap" style="margin-top:8px">
             <table class="data">
@@ -2082,25 +2429,41 @@
           <section class="card">
             <div class="card-head"><div><div class="card-title"><i data-lucide="line-chart"></i>Proyeksi setahun penuh</div><div class="card-sub">Proyeksi terbaru vs anggaran</div></div></div>
             <div class="card-body">
-              <div class="kpi-value" style="margin-top:0;font-size:25px"><span class="currency">Rp</span>241,6 M</div>
-              <div class="kpi-note" style="margin-top:4px">Proyeksi pendapatan · 98,6% dari anggaran</div>
-              <div class="bar-track" style="margin-top:14px"><div class="bar-fill teal" style="width:98.6%"></div></div>
-              <div class="progress-meta"><span>Anggaran Rp 245 M</span><span>+Rp 4,8 M selisih</span></div>
-              <div class="notice" style="margin-top:16px"><i data-lucide="lightbulb"></i><div>Bauran langsung dan F&amp;B di atas target. Melemahnya kamar di kuartal I menjadi celah utama yang harus ditutup.</div></div>
+              <div class="kpi-value" style="margin-top:0;font-size:25px">${rupiahKpi(forecast.annualIncome || 0)}</div>
+              <div class="kpi-note" style="margin-top:4px">Proyeksi pendapatan · realisasi ${forecast.elapsedDays} hari</div>
+              <div class="bar-track" style="margin-top:14px"><div class="bar-fill teal" style="width:${forecast.budgetRevenue ? Math.min(100, Math.round((forecast.annualIncome || 0) / forecast.budgetRevenue * 100)) : 0}%"></div></div>
+              <div class="progress-meta"><span>Anggaran ${rupiahShort(forecast.budgetRevenue || 0)}</span><span>${rupiahShort((forecast.annualIncome || 0) - (forecast.budgetRevenue || 0))} selisih</span></div>
+              <div class="notice" style="margin-top:16px"><i data-lucide="lightbulb"></i><div>Proyeksi dihitung dari realisasi akun base dan sisa hari berjalan.</div></div>
             </div>
           </section>
           <section class="card">
             <div class="card-head"><div><div class="card-title"><i data-lucide="layers"></i>Pos biaya</div><div class="card-sub">Pemanfaatan anggaran bulanan</div></div></div>
             <div class="card-body">
-              ${barList([
-                { label: 'Gaji', value: 101, display: '101%', color: 'red' },
-                { label: 'Utilitas', value: 96, display: '96%', color: 'green' },
-                { label: 'Pemasaran', value: 108, display: '108%', color: 'gold' },
-                { label: 'Perbaikan', value: 84, display: '84%', color: 'teal' }
-              ], 110)}
+              ${barList(expenseRows.map(row => {
+                const pct = row.budget ? Math.round((row.actual || 0) / row.budget * 100) : 0;
+                return { label: row.label, value: pct, display: `${pct}%`, color: pct > 100 ? 'red' : pct >= 90 ? 'green' : 'gold' };
+              }), 110)}
             </div>
           </section>
         </div>
+      </div>`;
+  }
+
+  function bankFeedModal() {
+    const journals = BOOT.bankJournals || [];
+    return `
+      <div class="modal-head">
+        <div><div class="eyebrow" style="margin-bottom:6px">Keuangan · bank feed</div><h2>Impor mutasi bank</h2><div class="sub">CSV: tanggal, nominal, referensi. Pencocokan memakai invoice/tagihan base.</div></div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="field"><label for="bank-feed-journal">Jurnal bank</label><select id="bank-feed-journal">${journals.map(j => `<option value="${j.id}">${escapeHtml(j.name)} · ${escapeHtml(j.code)}</option>`).join('')}</select></div>
+        <div class="field"><label for="bank-feed-csv">Mutasi CSV</label><textarea id="bank-feed-csv" rows="8" placeholder="2026-12-19,1500000,INV/2026/00013&#10;2026-12-19,-500000,Tagihan listrik"></textarea></div>
+        <div class="notice info"><i data-lucide="info"></i><div>Baris positif dicocokkan ke invoice pelanggan, baris negatif ke tagihan vendor. Pencocokan exact mengisi partner pada statement line base.</div></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" type="button" data-action="close-overlay">Batal</button>
+        <button class="btn btn-primary" type="button" data-action="submit-bank-feed"><i data-lucide="upload"></i>Impor mutasi</button>
       </div>`;
   }
 
@@ -2115,8 +2478,13 @@
     const content = state.financeTab === 'receivables' ? financeReceivables() : state.financeTab === 'payables' ? financePayables() : state.financeTab === 'budget' ? financeBudget() : financeOverview();
     return `
       ${pageHead(`
-        <button class="btn btn-ghost" type="button" data-action="toast" data-message="Draf faktur dibuat — selesaikan di Akuntansi."><i data-lucide="file-plus"></i>Faktur baru</button>
-        <button class="btn btn-primary" type="button" data-action="toast" data-message="Paket keuangan diekspor ke Excel."><i data-lucide="download"></i>Ekspor paket</button>
+        <button class="btn btn-ghost" type="button" data-action="new-invoice"><i data-lucide="file-plus"></i>Faktur baru</button>
+        <button class="btn btn-ghost" type="button" data-action="new-bill"><i data-lucide="receipt"></i>Tagihan baru</button>
+        <button class="btn btn-ghost" type="button" data-action="open-finance-journal"><i data-lucide="book-open"></i>Jurnal</button>
+        <button class="btn btn-ghost" type="button" data-action="open-night-audit"><i data-lucide="moon"></i>Audit malam</button>
+        <button class="btn btn-ghost" type="button" data-action="open-bank-feed"><i data-lucide="landmark"></i>Impor bank</button>
+        <button class="btn btn-ghost" type="button" data-action="export-efaktur"><i data-lucide="file-badge"></i>e-Faktur</button>
+        <button class="btn btn-primary" type="button" data-action="export-finance"><i data-lucide="download"></i>Ekspor paket</button>
       `)}
       <div class="tabs" role="tablist" aria-label="Tampilan keuangan">
         ${FIN_TABS.map(t => `<button class="tab ${state.financeTab === t.key ? 'active' : ''}" type="button" role="tab" aria-selected="${state.financeTab === t.key}" data-action="finance-tab" data-tab="${t.key}">${t.label}</button>`).join('')}
@@ -2143,8 +2511,8 @@
     const usageMax = Math.max(...INVENTORY_USAGE.map(item => item.value), 1);
     return `
       ${pageHead(`
-        <button class="btn btn-ghost" type="button" data-action="toast" data-message="Lembar stock opname dibuka untuk gudang utama."><i data-lucide="clipboard-check"></i>Stock opname</button>
-        <button class="btn btn-primary" type="button" data-action="toast" data-message="Draf pesanan pembelian dibuat."><i data-lucide="plus"></i>Pesanan pembelian baru</button>
+        <button class="btn btn-ghost" type="button" data-action="open-stock-opname"><i data-lucide="clipboard-check"></i>Stock opname</button>
+        <button class="btn btn-primary" type="button" data-action="new-purchase-order"><i data-lucide="plus"></i>Pesanan pembelian baru</button>
       `)}
       <div class="stat-grid">
         ${kpi('Stok tersedia', 'package-open', 'teal', rupiahKpi(inventory.stockValue), `<span class="kpi-note">Gudang utama, outlet, dan gudang lantai</span>`, sparkline([1.71, 1.76, 1.79, 1.82, 1.8, 1.83, 1.84], '#2E7D78'))}
@@ -2157,7 +2525,7 @@
         <section class="card col-8">
           <div class="card-head">
             <div><div class="card-title"><i data-lucide="package-search"></i>Pantauan stok</div><div class="card-sub">Item sering dipakai · tersedia vs target stok</div></div>
-            <button class="btn btn-quiet btn-sm" type="button" data-action="toast" data-message="Buku stok dibuka di Odoo Inventaris.">Semua item <i data-lucide="arrow-right"></i></button>
+            <button class="btn btn-quiet btn-sm" type="button" data-action="open-stock-ledger"><i data-lucide="book-open"></i>Buku stok</button>
           </div>
           <div class="table-wrap" style="margin-top:8px">
             <table class="data">
@@ -2166,7 +2534,7 @@
                 ${STOCK_ITEMS.map(item => {
                   const coverage = Math.min(100, Math.round(item.n / item.par * 100));
                   return `<tr>
-                    <td><div class="stock-cell"><span class="stock-thumb"><i data-lucide="package"></i></span><div class="stock-mini"><strong>${item.name}</strong><small>${item.code} · ${item.category}</small></div></div></td>
+                    <td><div class="stock-cell"><span class="stock-thumb"><i data-lucide="package"></i></span><div class="stock-mini"><strong>${productName(item.name, item.id)}</strong><small>${item.code} · ${item.category}</small></div></div></td>
                     <td class="num"><strong class="strong">${item.onHand}</strong><span class="sub">${item.unit}</span></td>
                     <td class="num">${item.par}<span class="sub">${item.unit}</span></td>
                     <td><div class="stock-level"><div class="bar-track"><div class="bar-fill ${coverage < 75 ? 'red' : coverage < 95 ? 'gold' : 'green'}" style="width:${coverage}%"></div></div><div class="item-sub" style="margin-top:4px">${coverage}% dari target</div></div></td>
@@ -2184,10 +2552,10 @@
           <section class="card">
             <div class="card-head">
               <div><div class="card-title"><i data-lucide="shopping-basket"></i>Saran pemesanan ulang</div><div class="card-sub">${lowItems.length} item di bawah target</div></div>
-              <button class="btn btn-quiet btn-sm" type="button" data-action="toast" data-message="Draf permintaan dibuat untuk semua item yang disarankan.">Buat permintaan</button>
+              <button class="btn btn-quiet btn-sm" type="button" data-action="reorder-all"><i data-lucide="shopping-cart"></i>Buat permintaan</button>
             </div>
             <div class="card-body" style="padding-top:6px">
-              ${lowItems.map(item => `<div class="leave-row"><span class="stock-thumb"><i data-lucide="package"></i></span><div class="meta"><div class="item-name">${item.name}</div><div class="item-sub">Pesan ${item.par - item.n} ${item.unit} untuk mencapai target</div></div><span class="chip high" style="padding:1px 6px;font-size:9px">${item.par - item.n} ${item.unit}</span></div>`).join('')}
+              ${lowItems.map(item => `<div class="leave-row"><span class="stock-thumb"><i data-lucide="package"></i></span><div class="meta"><div class="item-name">${productName(item.name, item.id)}</div><div class="item-sub">Pesan ${item.par - item.n} ${item.unit} untuk mencapai target</div></div><span class="chip high" style="padding:1px 6px;font-size:9px">${item.par - item.n} ${item.unit}</span></div>`).join('')}
             </div>
           </section>
           <section class="card">
@@ -2207,15 +2575,16 @@
           </div>
           <div class="table-wrap" style="margin-top:8px">
             <table class="data">
-              <thead><tr><th>Pesanan pembelian</th><th>Pemasok</th><th class="num">Total</th><th>Progres penerimaan</th><th>Status</th><th>ETA</th></tr></thead>
+              <thead><tr><th>Pesanan pembelian</th><th>Pemasok</th><th class="num">Total</th><th>Progres penerimaan</th><th>Status</th><th>ETA</th><th>Aksi</th></tr></thead>
               <tbody>
                 ${PO_ITEMS.map(po => `<tr>
                   <td><strong class="strong">${po.id}</strong><span class="sub">${po.category}</span></td>
-                  <td>${po.vendor}</td>
+                  <td>${contactName(po.vendor, po.partnerId)}</td>
                   <td class="num">${rupiahShort(po.total)}</td>
                   <td><div class="po-progress"><div class="bar-track"><div class="bar-fill ${po.progress === 100 ? 'green' : 'teal'}" style="width:${po.progress}%"></div></div><span class="pct">${po.progress}%</span></div></td>
                   <td><span class="chip ${poStatusClass(po.status)}">${PO_STATUS_LABEL[po.status] || po.status}</span></td>
                   <td>${po.eta}<span class="sub">2026</span></td>
+                  <td>${po.pickingCount ? `<button class="btn btn-ghost btn-sm" type="button" data-action="receive-purchase-order" data-order-id="${po.orderId}"><i data-lucide="check"></i>Terima</button>` : (po.canConfirm ? `<button class="btn btn-ghost btn-sm" type="button" data-action="confirm-purchase-order" data-order-id="${po.orderId}"><i data-lucide="check-circle-2"></i>Konfirmasi</button>` : (po.canBill ? `<button class="btn btn-ghost btn-sm" type="button" data-action="bill-purchase-order" data-order-id="${po.orderId}"><i data-lucide="receipt"></i>Tagih</button>` : ''))}</td>
                 </tr>`).join('')}
               </tbody>
             </table>
@@ -2257,8 +2626,9 @@
     const stageClass = stage => stage === 'Offer' ? 'inhouse' : stage === 'Interview' ? 'arriving' : 'dueout';
     return `
       ${pageHead(`
-        <button class="btn btn-ghost" type="button" data-action="toast" data-message="Pipeline rekrutmen dibuka di Odoo Rekrutmen."><i data-lucide="briefcase-business"></i>Lowongan terbuka</button>
-        <button class="btn btn-primary" type="button" data-action="toast" data-message="Proses penggajian dibuka untuk ditinjau."><i data-lucide="wallet-cards"></i>Jalankan penggajian</button>
+        <button class="btn btn-ghost" type="button" data-action="new-employee"><i data-lucide="user-plus"></i>Karyawan baru</button>
+        <button class="btn btn-ghost" type="button" data-action="open-hr-jobs"><i data-lucide="briefcase-business"></i>Lowongan terbuka</button>
+        <button class="btn btn-primary" type="button" data-action="open-hr-payroll"><i data-lucide="wallet-cards"></i>Jalankan penggajian</button>
       `)}
       <div class="stat-grid">
         ${kpi('Jumlah karyawan', 'users-round', '', fmt(hr.totalEmployees), `<span class="kpi-note">+6 dibanding bulan lalu · ${hr.frontLineCount} lini depan</span>`, sparkline([272, 276, 277, 279, 281, 284, 286], '#714B67'))}
@@ -2278,7 +2648,7 @@
               <thead><tr><th>Karyawan</th><th>Departemen</th><th>Absen masuk</th><th>Status</th></tr></thead>
               <tbody>
                 ${PEOPLE.map(p => `<tr>
-                  <td><div class="person"><span class="avatar sm ${p.avatar}">${p.initials}</span><div class="person-copy"><strong>${p.name}</strong><small>${p.role}</small></div></div></td>
+                  <td><div class="person"><span class="avatar sm ${p.avatar}">${p.initials}</span><div class="person-copy"><strong>${contactName(p.name, p.partnerId)}</strong><small>${p.role}</small></div></div></td>
                   <td>${p.dept}</td>
                   <td>${p.check}<span class="sub">${p.check === '—' ? 'Tidak dijadwalkan' : 'WITA'}</span></td>
                   <td><span class="chip ${p.stateClass}">${p.state}</span></td>
@@ -2286,16 +2656,16 @@
               </tbody>
             </table>
           </div>
-          <div class="card-foot"><span>Tim: ${fmt(hr.presentToday)} hadir · ${fmt(hr.leaveToday)} cuti · ${fmt(hr.absentToday)} absen</span><button class="btn btn-quiet btn-sm" type="button" data-action="toast" data-message="Daftar kehadiran dibuka di Odoo Kehadiran.">Daftar lengkap <i data-lucide="arrow-right"></i></button></div>
+          <div class="card-foot"><span>Tim: ${fmt(hr.presentToday)} hadir · ${fmt(hr.leaveToday)} cuti · ${fmt(hr.absentToday)} absen</span><button class="btn btn-quiet btn-sm" type="button" data-action="open-hr-attendance">Daftar lengkap <i data-lucide="arrow-right"></i></button></div>
         </section>
 
         <section class="card col-4">
           <div class="card-head">
             <div><div class="card-title"><i data-lucide="palmtree"></i>Cuti hari ini</div><div class="card-sub">${fmt(hr.leaveToday)} rekan kerja · disetujui</div></div>
-            <button class="btn btn-quiet btn-sm" type="button" data-action="toast" data-message="Kalender cuti dibuka.">Kalender <i data-lucide="calendar-days"></i></button>
+            <button class="btn btn-quiet btn-sm" type="button" data-action="open-hr-leaves">Kalender <i data-lucide="calendar-days"></i></button>
           </div>
           <div class="card-body" style="padding-top:6px">
-            ${LEAVE_TODAY.map(l => `<div class="leave-row"><span class="avatar sm ${l.avatar}">${l.initials}</span><div class="meta"><div class="item-name">${l.name}</div><div class="item-sub">${l.dept} · ${l.type}</div></div><span class="dates">${l.dates}</span></div>`).join('')}
+            ${LEAVE_TODAY.map(l => `<div class="leave-row"><span class="avatar sm ${l.avatar}">${l.initials}</span><div class="meta"><div class="item-name">${contactName(l.name, l.partnerId)}</div><div class="item-sub">${l.dept} · ${l.type}</div></div><span class="dates">${l.dates}</span></div>`).join('')}
             <div class="notice" style="margin-top:12px"><i data-lucide="info"></i><div>Kebutuhan Tata Graha sudah terpenuhi. Dua shift siang berjalan dengan kekurangan satu petugas.</div></div>
           </div>
         </section>
@@ -2305,7 +2675,11 @@
         <section class="card col-7">
           <div class="card-head">
             <div><div class="card-title"><i data-lucide="clock-3"></i>Cakupan shift</div><div class="card-sub">Jadwal hari ini · lini depan dan pendukung</div></div>
-            <span class="chip inhouse">Semua shift tercakup</span>
+            <div style="display:flex;gap:8px;align-items:center">
+              <span class="chip inhouse">Semua shift tercakup</span>
+              <button class="btn btn-quiet btn-sm" type="button" data-action="open-hr-roster">Roster</button>
+              <button class="btn btn-quiet btn-sm" type="button" data-action="rotate-hr-roster">Rotasi</button>
+            </div>
           </div>
           <div class="card-body">
             <div class="shift-strip">
@@ -2334,7 +2708,7 @@
             </div>
             <div class="notice" style="margin-top:14px"><i data-lucide="shield-check"></i><div>Penggajian dihitung dalam simulasi dan direkonsiliasi dengan November sebelum dirilis.</div></div>
           </div>
-          <div class="card-foot"><span>Penanggung jawab <strong style="color:var(--ink)">SDM &amp; Keuangan</strong></span><button class="btn btn-quiet btn-sm" type="button" data-action="toast" data-message="Lembar tinjauan penggajian dibuka.">Tinjau proses <i data-lucide="arrow-right"></i></button></div>
+          <div class="card-foot"><span>Penanggung jawab <strong style="color:var(--ink)">SDM &amp; Keuangan</strong></span><button class="btn btn-quiet btn-sm" type="button" data-action="open-hr-payroll">Tinjau proses <i data-lucide="arrow-right"></i></button></div>
         </section>
       </div>
 
@@ -2342,7 +2716,7 @@
         <section class="card col-7">
           <div class="card-head">
             <div><div class="card-title"><i data-lucide="briefcase-business"></i>Lowongan terbuka</div><div class="card-sub">Pipeline rekrutmen · ${fmt(hr.openPositions)} lowongan</div></div>
-            <button class="btn btn-quiet btn-sm" type="button" data-action="toast" data-message="Formulir lowongan baru dibuka di Odoo Rekrutmen.">Pasang lowongan <i data-lucide="plus"></i></button>
+            <button class="btn btn-quiet btn-sm" type="button" data-action="new-job">Pasang lowongan <i data-lucide="plus"></i></button>
           </div>
           <div class="table-wrap" style="margin-top:8px">
             <table class="data compact">
@@ -2352,7 +2726,7 @@
               </tbody>
             </table>
           </div>
-          <div class="card-foot"><span>2 tawaran terkirim · 4 kandidat dalam wawancara</span><button class="btn btn-quiet btn-sm" type="button" data-action="toast" data-message="Pipeline kandidat dibuka.">Pipeline <i data-lucide="arrow-right"></i></button></div>
+          <div class="card-foot"><span>2 tawaran terkirim · 4 kandidat dalam wawancara</span><button class="btn btn-quiet btn-sm" type="button" data-action="open-hr-applicants">Pipeline <i data-lucide="arrow-right"></i></button></div>
         </section>
         <section class="card col-5">
           <div class="card-head"><div><div class="card-title"><i data-lucide="building-2"></i>Jumlah karyawan per departemen</div><div class="card-sub">Karyawan aktif · total ${fmt(hr.totalEmployees)}</div></div></div>
@@ -2390,32 +2764,117 @@
     return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${opts.aria || 'Grafik kolom'}">${grids}${bars}${xLabels}</svg>`;
   }
 
+  function reportScheduleModal() {
+    return `
+      <div class="modal-head">
+        <div><div class="eyebrow" style="margin-bottom:6px">Laporan · penjadwalan</div><h2>Jadwalkan laporan</h2><div class="sub">Membuat aktivitas base mail.activity untuk laporan terpilih.</div></div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="field"><label for="rs-report">Laporan</label><select id="rs-report">${REPORT_CARDS.map(r => `<option value="${escapeHtml(r.name)}">${escapeHtml(r.name)}</option>`).join('')}</select></div>
+        <div class="field"><label for="rs-frequency">Frekuensi</label><select id="rs-frequency"><option value="daily">Harian</option><option value="weekly" selected>Mingguan</option><option value="monthly">Bulanan</option></select></div>
+        <div class="field"><label for="rs-note">Catatan</label><textarea id="rs-note" placeholder="Tujuan atau penerima laporan…"></textarea></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" type="button" data-action="close-overlay">Batal</button>
+        <button class="btn btn-primary" type="button" data-action="submit-report-schedule"><i data-lucide="calendar-clock"></i>Jadwalkan</button>
+      </div>`;
+  }
+
+  function reportCommentModal() {
+    return `
+      <div class="modal-head">
+        <div><div class="eyebrow" style="margin-bottom:6px">Laporan · komentar</div><h2>Tambah komentar</h2><div class="sub">Komentar dan tindak lanjut disimpan sebagai mail.activity.</div></div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="field"><label for="rc-report">Laporan</label><select id="rc-report">${REPORT_CARDS.map(r => `<option value="${escapeHtml(r.name)}">${escapeHtml(r.name)}</option>`).join('')}</select></div>
+        <div class="field"><label for="rc-comment">Komentar</label><textarea id="rc-comment" placeholder="Selisih, penyebab, dan tindak lanjut…"></textarea></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" type="button" data-action="close-overlay">Batal</button>
+        <button class="btn btn-primary" type="button" data-action="submit-report-comment">Simpan komentar</button>
+      </div>`;
+  }
+
+  function reportFilterModal() {
+    return `
+      <div class="modal-head">
+        <div><div class="eyebrow" style="margin-bottom:6px">Laporan · katalog</div><h2>Semua laporan</h2><div class="sub">${REPORT_CARDS.length} definisi laporan aktif</div></div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="field"><label for="report-filter-input">Cari laporan</label><input id="report-filter-input" placeholder="Nama, deskripsi, atau jadwal…"></div>
+        <div id="report-filter-list" class="report-grid">
+          ${REPORT_CARDS.map(r => `<button class="report-card" type="button" data-action="open-report" data-report="${escapeHtml(r.name)}" data-report-item data-search="${escapeHtml(((r.name || '') + ' ' + (r.desc || '') + ' ' + (r.schedule || '')).toLowerCase())}"><span class="report-icon ${r.tone || ''}"><i data-lucide="${r.icon}"></i></span><span class="report-name">${escapeHtml(r.name)}</span><span class="report-desc">${escapeHtml(r.desc)}</span><span class="report-meta"><span>${escapeHtml(r.schedule)}</span></span></button>`).join('')}
+        </div>
+      </div>
+      <div class="modal-foot"><button class="btn btn-primary" type="button" data-action="close-overlay">Tutup</button></div>`;
+  }
+
+  function reportDetailModal(reportName) {
+    const report = REPORT_CARDS.find(r => r.name === reportName);
+    if (!report) return '<div class="modal-body"><div class="notice info"><i data-lucide="info"></i><div>Laporan tidak ditemukan.</div></div></div>';
+    return `
+      <div class="modal-head">
+        <div><div class="eyebrow" style="margin-bottom:6px">Laporan · ${escapeHtml(report.tag)}</div><h2>${escapeHtml(report.name)}</h2><div class="sub">${escapeHtml(report.schedule || '')}</div></div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="notice info"><i data-lucide="file-text"></i><div>${escapeHtml(report.desc)}</div></div>
+        <div class="actions" style="display:flex;gap:10px;margin-top:14px">
+          <button class="btn btn-ghost" type="button" data-action="open-report-schedule">Jadwalkan</button>
+          <button class="btn btn-ghost" type="button" data-action="open-report-comment">Tambah komentar</button>
+        </div>
+      </div>
+      <div class="modal-foot"><button class="btn btn-primary" type="button" data-action="close-overlay">Tutup</button></div>`;
+  }
+
+  function propertiesModal(data) {
+    const properties = (data && data.properties) || [];
+    return `
+      <div class="modal-head">
+        <div><div class="eyebrow" style="margin-bottom:6px">Properti · pengalih</div><h2>Pilih properti</h2><div class="sub">${properties.length} properti terdaftar</div></div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="table-wrap"><table class="data compact"><thead><tr><th>Properti</th><th>Kode</th><th>Kota</th><th></th></tr></thead><tbody>
+          ${properties.map(p => `<tr><td><strong class="strong">${escapeHtml(p.name)}</strong></td><td>${escapeHtml(p.code || '')}</td><td>${escapeHtml(p.city || '')}</td><td class="num">${p.active ? '<span class="chip inhouse">Aktif</span>' : `<button class="btn btn-quiet btn-sm" type="button" data-action="select-property" data-property-id="${p.id}">Pakai</button>`}</td></tr>`).join('')}
+        </tbody></table></div>
+      </div>
+      <div class="modal-foot"><button class="btn btn-primary" type="button" data-action="close-overlay">Tutup</button></div>`;
+  }
+
+  function consolidatedReportModal(data) {
+    const rows = (data && data.properties) || [];
+    const totals = (data && data.totals) || {};
+    return `
+      <div class="modal-head">
+        <div><div class="eyebrow" style="margin-bottom:6px">Laporan · gabungan</div><h2>Semua properti</h2><div class="sub">${totals.properties || 0} properti · ${totals.rooms || 0} kamar</div></div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="table-wrap"><table class="data compact"><thead><tr><th>Properti</th><th>Kamar</th><th>Okupansi</th><th>ADR</th><th>RevPAR</th><th>Tiba</th><th>Pergi</th><th>In-house</th></tr></thead><tbody>
+          ${rows.map(row => `<tr><td><strong class="strong">${escapeHtml(row.name)}</strong><br><span class="sub">${escapeHtml(row.code || '')}</span></td><td class="num">${row.rooms || 0}</td><td class="num">${row.occupancyPct || 0}%</td><td class="num">${fmt(row.adr || 0)}</td><td class="num">${fmt(row.revpar || 0)}</td><td class="num">${row.arrivalsToday || 0}</td><td class="num">${row.departuresToday || 0}</td><td class="num">${row.inHouse || 0}</td></tr>`).join('') || '<tr><td colspan="8">Belum ada properti.</td></tr>'}
+        </tbody><tfoot><tr><th>Total</th><th class="num">${totals.rooms || 0}</th><th class="num">${totals.occupancyPct || 0}%</th><th></th><th></th><th class="num">${totals.arrivalsToday || 0}</th><th class="num">${totals.departuresToday || 0}</th><th class="num">${totals.inHouse || 0}</th></tr></tfoot></table></div>
+      </div>
+      <div class="modal-foot"><button class="btn btn-primary" type="button" data-action="close-overlay">Tutup</button></div>`;
+  }
+
   function viewReports() {
+    const posSummary = BOOT.posSummary || [];
     const report = BOOT.reportMetric || {
       scheduledCount: 0, exportsMonth: 0, freshnessMinutes: 0, lastRefresh: '',
       heatmapAverage: 0, almostFullDays: 0, avgAdr: 0
     };
-    const forecastRows = (BOOT.reportForecast && BOOT.reportForecast.length ? BOOT.reportForecast : [
-      { label: 'Sab 19', dateLabel: '19 Des', value: 96 },
-      { label: 'Min 20', dateLabel: '20 Des', value: 94 },
-      { label: 'Sen 21', dateLabel: '21 Des', value: 88 },
-      { label: 'Sel 22', dateLabel: '22 Des', value: 82 },
-      { label: 'Rab 23', dateLabel: '23 Des', value: 86 },
-      { label: 'Kam 24', dateLabel: '24 Des', value: 91 },
-      { label: 'Jum 25', dateLabel: '25 Des', value: 97 }
-    ]);
+    const forecastRows = BOOT.reportForecast || [];
     const forecastLabels = forecastRows.map(row => row.label);
     const forecastValues = forecastRows.map(row => row.value);
     const peak = forecastRows.reduce((best, row) => row.value > best.value ? row : best, forecastRows[0] || { value: 0, dateLabel: '' });
-    const heat = (BOOT.reportHeatmap && BOOT.reportHeatmap.length ? BOOT.reportHeatmap : [3, 4, 4, 5, 4, 5, 5, 2, 3, 3, 4, 4, 5, 4, 2, 2, 3, 3, 4, 4, 3]);
-    const paceRows = (BOOT.reportPace && BOOT.reportPace.length ? BOOT.reportPace : [
-      { label: 'Tingkat hunian', note: '% kamar terjual', actual: '90,0%', budget: '86,0%', variance: '+4,0 poin', status: 'above' },
-      { label: 'ADR', note: 'Pendapatan kamar ÷ kamar terjual', actual: 'Rp 2,45 jt', budget: 'Rp 2,38 jt', variance: '+2,9%', status: 'above' },
-      { label: 'RevPAR', note: 'Pendapatan kamar ÷ kamar tersedia', actual: 'Rp 2,21 jt', budget: 'Rp 2,05 jt', variance: '+7,9%', status: 'above' },
-      { label: 'Porsi langsung', note: 'Porsi pendapatan kamar langsung', actual: '42,0%', budget: '45,0%', variance: '−3,0 poin', status: 'below' }
-    ]);
+    const heat = BOOT.reportHeatmap || [];
+    const paceRows = BOOT.reportPace || [];
     const aboveCount = paceRows.filter(row => row.status === 'above').length;
-    const reportChannels = CHANNELS.map((channel, index) => ({
+    const reportChannels = (BOOT.webChannels || []).map((channel, index) => ({
       label: channel.name.startsWith('Langsung —') ? 'Langsung' : channel.name.replace(' & GDS', ''),
       value: channel.value,
       color: index === 0 ? 'teal' : (index === 2 || index === 4 ? 'gold' : '')
@@ -2423,7 +2882,8 @@
     const reportSourceMax = Math.max(...reportChannels.map(channel => channel.value), 1);
     return `
       ${pageHead(`
-        <button class="btn btn-ghost" type="button" data-action="toast" data-message="Penjadwal laporan dibuka."><i data-lucide="calendar-clock"></i>Jadwalkan laporan</button>
+        <button class="btn btn-ghost" type="button" data-action="open-consolidated-report"><i data-lucide="building-2"></i>Gabungan</button>
+        <button class="btn btn-ghost" type="button" data-action="open-report-schedule"><i data-lucide="calendar-clock"></i>Jadwalkan laporan</button>
         <button class="btn btn-primary" type="button" data-action="export-reports"><i data-lucide="download"></i>Ekspor semua</button>
       `)}
       <div class="stat-grid">
@@ -2491,14 +2951,28 @@
               </tbody>
             </table>
           </div>
-          <div class="card-foot"><span>Sumber: Laporan M-AI HMS · diperbarui ${report.lastRefresh} WITA</span><button class="btn btn-quiet btn-sm" type="button" data-action="toast" data-message="Komentar selisih ditambahkan ke arahan pagi.">Tambah komentar <i data-lucide="arrow-right"></i></button></div>
+          <div class="card-foot"><span>Sumber: Laporan M-AI HMS · diperbarui ${report.lastRefresh} WITA</span><button class="btn btn-quiet btn-sm" type="button" data-action="open-report-comment">Tambah komentar <i data-lucide="arrow-right"></i></button></div>
         </section>
       </div>
 
       <section class="card" style="margin-top:18px">
         <div class="card-head">
+          <div><div class="card-title"><i data-lucide="store"></i>Ringkasan outlet POS</div><div class="card-sub">Pesanan terbayar, sesi, dan pergerakan stok dari data base</div></div>
+        </div>
+        <div class="table-wrap" style="margin-top:8px">
+          <table class="data compact">
+            <thead><tr><th>Outlet</th><th class="num">Pesanan</th><th class="num">Pendapatan</th><th class="num">Sesi terbuka</th><th class="num">Total sesi</th><th class="num">Pergerakan stok</th></tr></thead>
+            <tbody>
+              ${posSummary.length ? posSummary.map(row => `<tr><td><strong class="strong">${escapeHtml(row.name)}</strong></td><td class="num">${row.orders}</td><td class="num">${rupiahShort(row.revenue)}</td><td class="num">${row.openSessions}</td><td class="num">${row.totalSessions}</td><td class="num">${row.stockMoves}<span class="sub">${row.stockQty} qty</span></td></tr>`).join('') : '<tr><td colspan="6" class="muted">Belum ada outlet POS.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card" style="margin-top:18px">
+        <div class="card-head">
           <div><div class="card-title"><i data-lucide="library-big"></i>Pustaka laporan</div><div class="card-sub">Definisi terkelola dengan penanggung jawab, jadwal, dan silsilah data</div></div>
-          <button class="btn btn-quiet btn-sm" type="button" data-action="toast" data-message="Filter katalog laporan dibuka.">Semua laporan <i data-lucide="arrow-right"></i></button>
+          <button class="btn btn-quiet btn-sm" type="button" data-action="open-report-filter">Semua laporan <i data-lucide="arrow-right"></i></button>
         </div>
         <div class="card-body">
           <div class="report-grid">
@@ -2550,18 +3024,27 @@
   }
 
   function reservationDrawer(r) {
+    const canPay = r.balance > 0 && !['cancelled', 'checkedout'].includes(r.status);
+    const canInvoice = !['cancelled'].includes(r.status);
+    const canRefund = (r.paid || 0) > 0;
+    const canConfirm = r.stateCode === 'draft';
+    const canCancel = ['draft', 'confirmed'].includes(r.stateCode);
+    const canNoShow = r.stateCode === 'confirmed' && r.status === 'arriving';
+    const canModifyDates = ['confirmed', 'checked_in'].includes(r.stateCode);
+    const canMoveRoom = ['confirmed', 'checked_in'].includes(r.stateCode);
+    const canPrearrival = ['confirmed', 'checked_in'].includes(r.stateCode);
     const action = r.status === 'arriving'
       ? `<button class="btn btn-primary" type="button" data-action="checkin" data-id="${r.id}"><i data-lucide="log-in"></i>Check-in</button>`
       : r.status === 'dueout'
         ? `<button class="btn btn-gold" type="button" data-action="checkout" data-id="${r.id}"><i data-lucide="log-out"></i>Check-out</button>`
-        : `<button class="btn btn-primary" type="button" data-action="toast" data-message="Pesan tamu dibuka di versi lengkap."><i data-lucide="message-square"></i>Kirim pesan ke tamu</button>`;
+        : `<button class="btn btn-primary" type="button" data-action="open-guest-message" data-id="${r.id}"><i data-lucide="message-square"></i>Kirim pesan ke tamu</button>`;
     return `
       <div class="scrim" data-action="close-overlay"></div>
       <aside class="drawer" role="dialog" aria-modal="true" aria-label="Reservasi ${r.id}">
         <div class="drawer-head">
           <div>
             <div class="eyebrow" style="margin-bottom:6px">Reservasi · ${r.id}</div>
-            <h2>${escapeHtml(r.guest)}</h2>
+            <h2>${contactName(r.guest, r.partnerId)}</h2>
             <div class="sub">${r.country} · ${r.adults} dewasa${r.children ? ` · ${r.children} anak` : ''} · ${SOURCE_LABEL[r.source] || r.source}</div>
           </div>
           <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
@@ -2570,7 +3053,7 @@
           <div class="guest-hero">
             <span class="avatar lg ${r.avatar}">${r.initials}</span>
             <div class="meta">
-              <h3>${escapeHtml(r.guest)} ${r.vip ? '<span class="chip vip no-dot" style="padding:1px 6px;font-size:9px;vertical-align:2px">VIP</span>' : ''}</h3>
+              <h3>${contactName(r.guest, r.partnerId)} ${r.vip ? '<span class="chip vip no-dot" style="padding:1px 6px;font-size:9px;vertical-align:2px">VIP</span>' : ''}</h3>
               <div class="sub">Anggota ${r.tier} · ${r.email}</div>
             </div>
             ${statusChip(r.status)}
@@ -2603,7 +3086,17 @@
           </div>
         </div>
         <div class="drawer-foot">
-          <button class="btn btn-ghost" type="button" data-action="toast" data-message="Folio dibuka di pratinjau Akuntansi."><i data-lucide="receipt-text"></i>Buka folio</button>
+          <button class="btn btn-ghost" type="button" data-action="open-folio" data-id="${r.id}"><i data-lucide="receipt-text"></i>Buka folio</button>
+          <button class="btn btn-ghost" type="button" data-action="open-reservation-group" data-id="${r.id}"><i data-lucide="users"></i>Grup/rooming</button>
+          ${canInvoice ? `<button class="btn btn-ghost" type="button" data-action="create-invoice" data-id="${r.id}"><i data-lucide="receipt-text"></i>Faktur</button>` : ''}
+          ${canPay ? `<button class="btn btn-ghost" type="button" data-action="open-payment" data-id="${r.id}"><i data-lucide="wallet"></i>Terima pembayaran</button>` : ''}
+          ${canRefund ? `<button class="btn btn-ghost" type="button" data-action="open-refund" data-id="${r.id}"><i data-lucide="undo-2"></i>Refund</button>` : ''}
+          ${canConfirm ? `<button class="btn btn-ghost" type="button" data-action="confirm-reservation" data-id="${r.id}"><i data-lucide="check-circle-2"></i>Konfirmasi</button>` : ''}
+          ${canModifyDates ? `<button class="btn btn-ghost" type="button" data-action="open-modify-dates" data-id="${r.id}"><i data-lucide="calendar-days"></i>Ubah tanggal</button>` : ''}
+          ${canMoveRoom ? `<button class="btn btn-ghost" type="button" data-action="open-move-room" data-id="${r.id}"><i data-lucide="door-open"></i>Pindah kamar</button>` : ''}
+          ${canPrearrival ? `<button class="btn btn-ghost" type="button" data-action="open-prearrival" data-id="${r.id}"><i data-lucide="clipboard-list"></i>Pre-arrival</button>` : ''}
+          ${canNoShow ? `<button class="btn btn-ghost" type="button" data-action="noshow-reservation" data-id="${r.id}"><i data-lucide="ban"></i>No-show</button>` : ''}
+          ${canCancel ? `<button class="btn btn-ghost" type="button" data-action="cancel-reservation" data-id="${r.id}"><i data-lucide="x"></i>Batalkan</button>` : ''}
           ${action}
         </div>
       </aside>`;
@@ -2679,7 +3172,7 @@
           <div class="amount-row total"><span>Saldo yang harus dilunasi</span><strong>${rupiah(r.balance)}</strong></div>
         </div>
         <div class="form-grid">
-          <div class="field"><label>Metode pembayaran</label><select id="checkout-method"><option>Visa ·•• 4821</option><option>Tunai — Rp</option><option>QRIS</option><option>Buku besar korporat → akun korporat</option></select></div>
+          <div class="field"><label>Metode pembayaran</label><select id="checkout-method">${paymentMethodOptions()}</select></div>
           <div class="field"><label>Tindakan folio</label><select id="checkout-action"><option>Kirim faktur lewat email ke tamu</option><option>Cetak faktur</option><option>Email dan cetak</option></select></div>
         </div>
         <div class="deposit-row"><input type="checkbox" id="checkout-minibar" checked> <label for="checkout-minibar">Minibar diperiksa dan kartu kunci dikembalikan</label></div>
@@ -2691,7 +3184,992 @@
       </div>`;
   }
 
+  function paymentModal(r) {
+    return `
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow" style="margin-bottom:6px">Resepsionis · pembayaran</div>
+          <h2>Terima pembayaran</h2>
+          <div class="sub">${r.id} · ${escapeHtml(r.guest)} · saldo ${rupiah(r.balance)}</div>
+        </div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="notice info"><i data-lucide="info"></i><div>Pembayaran dicatat sebagai <strong style="font-weight:600">account.payment</strong> base Odoo. Nominal boleh sebagian dari saldo.</div></div>
+        <div class="drawer-amounts">
+          <div class="amount-row"><span>Total reservasi</span><strong>${rupiah(r.total)}</strong></div>
+          <div class="amount-row"><span>Dibayar / deposit diterima</span><strong>${rupiah(r.paid)}</strong></div>
+          <div class="amount-row total"><span>Saldo saat ini</span><strong>${rupiah(r.balance)}</strong></div>
+        </div>
+        <div class="form-grid">
+          <div class="field"><label>Nominal (Rp)</label><input id="payment-amount" type="number" min="1" max="${r.balance}" step="1" value="${r.balance}"></div>
+          <div class="field"><label>Metode pembayaran</label><select id="payment-method">${paymentMethodOptions()}</select></div>
+        </div>
+        <div class="field"><label>Catatan (opsional)</label><input id="payment-memo" type="text" placeholder="Deposit, pelunasan, transfer bank"></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" type="button" data-action="close-overlay">Batal</button>
+        <button class="btn btn-gold" type="button" data-action="complete-payment"><i data-lucide="wallet"></i>Catat pembayaran</button>
+      </div>`;
+  }
+
+  function newInvoiceModal() {
+    const today = BOOT.todayIso || '2026-12-18';
+    return `
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow" style="margin-bottom:6px">Akuntansi · faktur pelanggan</div>
+          <h2>Faktur baru</h2>
+          <div class="sub">Dokumen dibuat sebagai account.move dan langsung diposting.</div>
+        </div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="field"><label for="fi-partner">Pelanggan</label><select id="fi-partner">${financePartnerOptions(FINANCE_PARTNERS)}</select></div>
+          <div class="field"><label for="fi-amount">Jumlah (Rp)</label><input id="fi-amount" type="number" min="1" step="1" value="1000000"></div>
+          <div class="field"><label for="fi-date">Tanggal faktur</label><input id="fi-date" type="date" value="${today}"></div>
+          <div class="field"><label for="fi-due">Jatuh tempo</label><input id="fi-due" type="date" value="${isoPlusDays(today, 14)}"></div>
+        </div>
+        <div class="field"><label for="fi-desc">Keterangan</label><input id="fi-desc" type="text" placeholder="Faktur layanan / resepsionis"></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" type="button" data-action="close-overlay">Batal</button>
+        <button class="btn btn-primary" type="button" data-action="create-finance-invoice"><i data-lucide="check"></i>Buat &amp; posting</button>
+      </div>`;
+  }
+
+  function newBillModal() {
+    const today = BOOT.todayIso || '2026-12-18';
+    return `
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow" style="margin-bottom:6px">Akuntansi · tagihan pemasok</div>
+          <h2>Tagihan baru</h2>
+          <div class="sub">Dokumen dibuat sebagai account.move vendor bill dan langsung diposting.</div>
+        </div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="field"><label for="bi-partner">Pemasok</label><select id="bi-partner">${financePartnerOptions(FINANCE_SUPPLIERS)}</select></div>
+          <div class="field"><label for="bi-amount">Jumlah (Rp)</label><input id="bi-amount" type="number" min="1" step="1" value="500000"></div>
+          <div class="field"><label for="bi-date">Tanggal tagihan</label><input id="bi-date" type="date" value="${today}"></div>
+          <div class="field"><label for="bi-due">Jatuh tempo</label><input id="bi-due" type="date" value="${isoPlusDays(today, 14)}"></div>
+        </div>
+        <div class="field"><label for="bi-desc">Kategori / keterangan</label><input id="bi-desc" type="text" placeholder="Makanan &amp; minuman, utilitas, laundry"></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" type="button" data-action="close-overlay">Batal</button>
+        <button class="btn btn-primary" type="button" data-action="create-finance-bill"><i data-lucide="check"></i>Buat &amp; posting</button>
+      </div>`;
+  }
+
+  function financePaymentModal(item, kind) {
+    const isInvoice = kind === 'invoice';
+    const party = isInvoice ? item.customer : item.vendor;
+    const docLabel = isInvoice ? 'faktur' : 'tagihan';
+    const methods = isInvoice ? PAYMENT_METHODS : PAYMENT_METHODS_OUT;
+    return `
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow" style="margin-bottom:6px">Akuntansi · pembayaran ${docLabel}</div>
+          <h2>Registrasi pembayaran</h2>
+          <div class="sub">${item.id} · ${escapeHtml(party)} · sisa ${rupiah(item.residual || 0)}</div>
+        </div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="notice info"><i data-lucide="info"></i><div>Pembayaran dibuat sebagai <strong style="font-weight:600">account.payment</strong> base lalu direkonsiliasi ke ${docLabel} ini.</div></div>
+        <div class="drawer-amounts">
+          <div class="amount-row"><span>Total ${docLabel}</span><strong>${rupiah(item.amount)}</strong></div>
+          <div class="amount-row total"><span>Sisa harus dibayar</span><strong>${rupiah(item.residual || 0)}</strong></div>
+        </div>
+        <div class="form-grid">
+          <div class="field"><label for="fp-amount">Nominal (Rp)</label><input id="fp-amount" type="number" min="1" max="${item.residual || 0}" step="1" value="${item.residual || 0}"></div>
+          <div class="field"><label for="fp-method">Metode pembayaran</label><select id="fp-method">${paymentMethodOptions(methods)}</select></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" type="button" data-action="close-overlay">Batal</button>
+        <button class="btn btn-gold" type="button" data-action="create-finance-payment"><i data-lucide="wallet"></i>Catat pembayaran</button>
+      </div>`;
+  }
+
+  function folioModal(r, data) {
+    const folio = data.folio || {};
+    const lines = folio.lines || [];
+    const payments = data.payments || [];
+    const invoices = data.invoices || [];
+    const guest = (data.reservation && data.reservation.guest) || r.guest;
+    return `
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow" style="margin-bottom:6px">Resepsionis · folio</div>
+          <h2>Folio menginap</h2>
+          <div class="sub">${r.id} · ${escapeHtml(guest)} · ${escapeHtml(folio.state_name || '')}</div>
+        </div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="drawer-amounts">
+          <div class="amount-row"><span>Total tagihan</span><strong>${rupiah(folio.total_charges || 0)}</strong></div>
+          <div class="amount-row"><span>Pembayaran diterima</span><strong>${rupiah(folio.total_payments || 0)}</strong></div>
+          <div class="amount-row total"><span>Saldo folio</span><strong>${rupiah(folio.balance || 0)}</strong></div>
+        </div>
+        ${lines.length ? `<div class="table-wrap"><table class="data compact"><thead><tr><th>Tanggal</th><th>Keterangan</th><th>Jenis</th><th class="num">Jumlah</th></tr></thead><tbody>${lines.map(line => `<tr><td>${escapeHtml(line.date)}</td><td>${escapeHtml(line.description)}</td><td>${escapeHtml(line.type)}</td><td class="num">${rupiah(line.amount)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="notice info"><i data-lucide="info"></i><div>Belum ada baris folio.</div></div>'}
+        ${payments.length ? `<div class="drawer-section-title">Pembayaran base</div><div class="table-wrap"><table class="data compact"><thead><tr><th>Payment</th><th>Tanggal</th><th>Jurnal</th><th class="num">Jumlah</th><th>Status</th></tr></thead><tbody>${payments.map(payment => `<tr><td>${escapeHtml(payment.name)}</td><td>${escapeHtml(payment.date)}</td><td>${escapeHtml(payment.journal)}</td><td class="num">${rupiah(payment.amount)}</td><td>${escapeHtml(payment.state)}</td></tr>`).join('')}</tbody></table></div>` : ''}
+        ${invoices.length ? `<div class="drawer-section-title">Faktur base</div><div class="table-wrap"><table class="data compact"><thead><tr><th>Faktur</th><th>Status</th><th class="num">Total</th><th class="num">Sisa</th></tr></thead><tbody>${invoices.map(invoice => `<tr><td>${escapeHtml(invoice.name)}</td><td>${escapeHtml(invoice.state)}</td><td class="num">${rupiah(invoice.total)}</td><td class="num">${rupiah(invoice.residual)}</td></tr>`).join('')}</tbody></table></div>` : ''}
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" type="button" data-action="open-folio-charge" data-id="${r.id}"><i data-lucide="plus"></i>Tambah tagihan</button>
+        <button class="btn btn-primary" type="button" data-action="close-overlay">Tutup</button>
+      </div>`;
+  }
+
+  function guestMessageModal(r) {
+    return `
+      <div class="modal-head">
+        <div><div class="eyebrow" style="margin-bottom:6px">Resepsionis · pesan tamu</div><h2>Kirim pesan ke tamu</h2><div class="sub">${escapeHtml(r.id)} · ${escapeHtml(r.guest)}</div></div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="field"><label for="gm-message">Pesan</label><textarea id="gm-message" placeholder="Tulis pesan untuk ${escapeHtml(r.guest)}…"></textarea></div>
+        <input id="gm-reservation-id" type="hidden" value="${r.numericId || ''}">
+        <div class="notice info" style="margin-top:12px"><i data-lucide="mail"></i><div>Pesan disimpan sebagai email keluar Odoo; pengiriman mengikuti konfigurasi mail server properti.</div></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" type="button" data-action="close-overlay">Batal</button>
+        <button class="btn btn-primary" type="button" data-action="submit-guest-message"><i data-lucide="send"></i>Kirim pesan</button>
+      </div>`;
+  }
+
+  function reservationGroupsModal(data) {
+    const groups = (data && data.groups) || [];
+    return `
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow" style="margin-bottom:6px">Resepsionis · group &amp; rooming</div>
+          <h2>Grup reservasi</h2>
+          <div class="sub">${groups.length} grup aktif · daftar tamu dan kamar per grup</div>
+        </div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        ${groups.length ? `<div class="table-wrap"><table class="data compact"><thead><tr><th>Grup</th><th>Kontak</th><th>Tiba–pulang</th><th class="num">Kamar</th><th>Rooming</th></tr></thead><tbody>
+          ${groups.map(group => `<tr><td><strong class="strong">${escapeHtml(group.name)}</strong></td><td>${escapeHtml(group.partner)}</td><td>${escapeHtml(group.arrival)}–${escapeHtml(group.departure)}</td><td class="num">${group.count}</td><td>${escapeHtml(group.rooming)}</td></tr>`).join('')}
+        </tbody></table></div>` : '<div class="notice info"><i data-lucide="info"></i><div>Belum ada grup. Buka reservasi lalu pilih Grup/rooming untuk membuat grup.</div></div>'}
+      </div>
+      <div class="modal-foot"><button class="btn btn-primary" type="button" data-action="close-overlay">Tutup</button></div>`;
+  }
+
+  function reservationGroupAssignModal(data) {
+    const groups = (data && data.groups) || [];
+    const currentId = data && data.groupId ? String(data.groupId) : '0';
+    return `
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow" style="margin-bottom:6px">Resepsionis · group &amp; rooming</div>
+          <h2>Grup untuk ${escapeHtml((data && data.guest) || '')}</h2>
+          <div class="sub">Gabungkan reservasi ke grup atau buat nama grup baru.</div>
+        </div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="field"><label for="rg-group">Grup yang ada</label><select id="rg-group"><option value="0">— Tanpa grup —</option>${groups.map(group => `<option value="${group.id}" ${String(group.id) === currentId ? 'selected' : ''}>${escapeHtml(group.name)} · ${group.count} kamar</option>`).join('')}</select></div>
+        <div class="field"><label for="rg-name">Atau nama grup baru</label><input id="rg-name" placeholder="mis. Wisata Bali 2026" autocomplete="off"></div>
+        <input id="rg-reservation-id" type="hidden" value="${(data && data.reservationId) || ''}">
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" type="button" data-action="close-overlay">Batal</button>
+        <button class="btn btn-primary" type="button" data-action="submit-reservation-group"><i data-lucide="users"></i>Simpan grup</button>
+      </div>`;
+  }
+
+  function folioChargeModal(r) {
+    const products = BOOT.folioProducts || [];
+    const first = products[0] || {};
+    return `
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow" style="margin-bottom:6px">Resepsionis · folio</div>
+          <h2>Tambah tagihan folio</h2>
+          <div class="sub">${escapeHtml(r.id)} · ${escapeHtml(r.guest)}</div>
+        </div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="field"><label for="fc-product">Produk layanan</label><select id="fc-product">${products.map(product => `<option value="${product.id}" data-price="${product.price}">${escapeHtml(product.name)}</option>`).join('')}</select></div>
+          <div class="field"><label for="fc-amount">Jumlah (Rp)</label><input id="fc-amount" type="number" min="1" step="1" value="${first.price || 0}"></div>
+        </div>
+        <div class="field"><label for="fc-description">Keterangan</label><input id="fc-description" value="${escapeHtml(first.name || 'Tagihan layanan')}" autocomplete="off"></div>
+        <div class="notice info" style="margin-top:14px"><i data-lucide="info"></i><div>Baris manual tertaut produk dan dipertahankan saat folio disinkronkan ulang.</div></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" type="button" data-action="close-overlay">Batal</button>
+        <button class="btn btn-primary" type="button" data-action="submit-folio-charge"><i data-lucide="receipt-text"></i>Posting tagihan</button>
+      </div>`;
+  }
+
+  function stockOpnameModal() {
+    return `
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow" style="margin-bottom:6px">Inventaris · hitung fisik</div>
+          <h2>Stock opname</h2>
+          <div class="sub">Masukkan jumlah fisik; stok sistem diperbarui lewat stock.quant base Odoo.</div>
+        </div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="table-wrap">
+          <table class="data compact">
+            <thead><tr><th>Item</th><th>Satuan</th><th class="num">Stok sistem</th><th class="num">Hitung fisik</th></tr></thead>
+            <tbody>
+              ${STOCK_ITEMS.map(item => `<tr><td><strong class="strong">${productName(item.name, item.id)}</strong><span class="sub">${escapeHtml(item.code)}</span></td><td>${escapeHtml(item.unit)}</td><td class="num">${escapeHtml(item.onHand)}</td><td class="num"><input id="so-item-${item.id}" type="number" min="0" step="0.01" value="${item.n}" style="width:90px;text-align:right"></td></tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" type="button" data-action="close-overlay">Batal</button>
+        <button class="btn btn-primary" type="button" data-action="create-stock-opname"><i data-lucide="check"></i>Simpan hitung fisik</button>
+      </div>`;
+  }
+
+  function closeChecklistModal() {
+    const done = CLOSE_ITEMS.filter(item => item.state === 'done').length;
+    return `
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow" style="margin-bottom:6px">Akuntansi · tutup buku</div>
+          <h2>Daftar periksa tutup buku</h2>
+          <div class="sub">${done}/${CLOSE_ITEMS.length} tugas selesai · Desember 2026</div>
+        </div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="checklist">
+          ${CLOSE_ITEMS.map(item => `<div class="check-item ${item.state === 'done' ? 'done' : ''}"><span class="box"><i data-lucide="check"></i></span><span>${escapeHtml(item.name)}</span><span class="spacer"></span><span class="state">${escapeHtml(item.when)}</span></div>`).join('')}
+        </div>
+        <div class="notice info" style="margin-top:14px"><i data-lucide="info"></i><div>Status di atas adalah daftar periksa kustom yang tersimpan; aktivitas akuntansi terkait memakai model base Odoo.</div></div>
+      </div>
+      <div class="modal-foot"><button class="btn btn-primary" type="button" data-action="close-overlay">Tutup</button></div>`;
+  }
+
+  function paymentProposalModal() {
+    const bills = BILLS.filter(bill => (bill.residual || 0) > 0);
+    const total = bills.reduce((sum, bill) => sum + (bill.residual || 0), 0);
+    return `
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow" style="margin-bottom:6px">Akuntansi · usulan pembayaran</div>
+          <h2>Tagihan yang perlu dibayar</h2>
+          <div class="sub">${bills.length} tagihan · total sisa ${rupiah(total)}</div>
+        </div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        ${bills.length ? `<div class="table-wrap"><table class="data compact"><thead><tr><th>Tagihan</th><th>Pemasok</th><th>Jatuh tempo</th><th class="num">Sisa</th><th>Status</th></tr></thead><tbody>${bills.map(bill => `<tr><td><strong class="strong">${escapeHtml(bill.id)}</strong><span class="sub">${escapeHtml(bill.category || '')}</span></td><td>${escapeHtml(bill.vendor)}</td><td>${escapeHtml(bill.due)}</td><td class="num">${rupiah(bill.residual || 0)}</td><td><span class="chip ${financeStatusClass(bill.status)}">${FIN_STATUS_LABEL[bill.status] || bill.status}</span></td></tr>`).join('')}</tbody></table></div>` : '<div class="notice success"><i data-lucide="check-circle-2"></i><div>Semua tagihan sudah lunas.</div></div>'}
+      </div>
+      <div class="modal-foot"><button class="btn btn-primary" type="button" data-action="close-overlay">Tutup</button></div>`;
+  }
+
+  function financeJournalModal(data) {
+    const moves = (data && data.moves) || [];
+    return `
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow" style="margin-bottom:6px">Akuntansi · buku besar</div>
+          <h2>Jurnal terbaru</h2>
+          <div class="sub">${moves.length} entri posted terakhir dari account.move</div>
+        </div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        ${moves.length ? `<div class="table-wrap"><table class="data compact"><thead><tr><th>Nomor</th><th>Tanggal</th><th>Mitra</th><th>Jurnal</th><th class="num">Total</th></tr></thead><tbody>${moves.map(move => `<tr><td><strong class="strong">${escapeHtml(move.name)}</strong><span class="sub">${escapeHtml(move.move_type)}</span></td><td>${escapeHtml(move.date)}</td><td>${escapeHtml(move.partner)}</td><td>${escapeHtml(move.journal)}</td><td class="num">${rupiah(move.total || 0)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="notice info"><i data-lucide="info"></i><div>Belum ada entri jurnal posted.</div></div>'}
+      </div>
+      <div class="modal-foot"><button class="btn btn-primary" type="button" data-action="close-overlay">Tutup</button></div>`;
+  }
+
+  function newPurchaseOrderModal() {
+    const today = BOOT.todayIso || '2026-12-18';
+    const first = STOCK_ITEMS[0] || {};
+    const defaultQty = first ? Math.max((first.par || 0) - (first.n || 0), 1) : 1;
+    return `
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow" style="margin-bottom:6px">Inventaris · pengadaan</div>
+          <h2>Pesanan pembelian baru</h2>
+          <div class="sub">PO dibuat dan dikonfirmasi di purchase.order base; penerimaan disiapkan otomatis.</div>
+        </div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="field"><label for="po-vendor">Pemasok</label><select id="po-vendor">${financePartnerOptions(INVENTORY_SUPPLIERS)}</select></div>
+          <div class="field"><label for="po-item">Item</label><select id="po-item">${STOCK_ITEMS.map(item => `<option value="${item.id}">${escapeHtml(item.name)}</option>`).join('')}</select></div>
+          <div class="field"><label for="po-qty">Jumlah</label><input id="po-qty" type="number" min="0.01" step="0.01" value="${defaultQty}"></div>
+          <div class="field"><label for="po-price">Harga satuan (Rp)</label><input id="po-price" type="number" min="0" step="1" value="${first.unitCost || 0}"></div>
+          <div class="field"><label for="po-date">Perkiraan tiba</label><input id="po-date" type="date" value="${isoPlusDays(today, 7)}"></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" type="button" data-action="close-overlay">Batal</button>
+        <button class="btn btn-primary" type="button" data-action="create-purchase-order"><i data-lucide="check"></i>Buat PO</button>
+      </div>`;
+  }
+
+  function stockLedgerModal(data) {
+    const moves = (data && data.moves) || [];
+    return `
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow" style="margin-bottom:6px">Inventaris · buku stok</div>
+          <h2>Mutasi stok terbaru</h2>
+          <div class="sub">${moves.length} baris stock.move.line selesai</div>
+        </div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        ${moves.length ? `<div class="table-wrap"><table class="data compact"><thead><tr><th>Tanggal</th><th>Referensi</th><th>Produk</th><th class="num">Jumlah</th><th>Dari</th><th>Ke</th></tr></thead><tbody>${moves.map(move => `<tr><td>${escapeHtml(move.date)}</td><td>${escapeHtml(move.reference)}</td><td>${productName(move.product, move.productId)}</td><td class="num">${escapeHtml(String(move.quantity))} ${escapeHtml(move.unit)}</td><td>${escapeHtml(move.from)}</td><td>${escapeHtml(move.to)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="notice info"><i data-lucide="info"></i><div>Belum ada mutasi stok selesai.</div></div>'}
+      </div>
+      <div class="modal-foot">${BOOT.user && BOOT.user.hasStockAccess ? '<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="/web#model=stock.quant&view_type=list"><i data-lucide="external-link"></i>Buka di Odoo</a>' : ''}<button class="btn btn-primary" type="button" data-action="close-overlay">Tutup</button></div>`;
+  }
+
+  function hrAttendanceModal(data) {
+    const rows = (data && data.rows) || [];
+    return `
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow" style="margin-bottom:6px">SDM · kehadiran base</div>
+          <h2>Daftar kehadiran</h2>
+          <div class="sub">${rows.length} catatan hr.attendance terbaru</div>
+        </div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        ${rows.length ? `<div class="table-wrap"><table class="data compact"><thead><tr><th>Tanggal</th><th>Karyawan</th><th>Departemen</th><th>Masuk</th><th>Keluar</th><th class="num">Jam kerja</th></tr></thead><tbody>${rows.map(row => `<tr><td>${escapeHtml(row.date)}</td><td><strong class="strong">${contactName(row.employee, row.partnerId)}</strong></td><td>${escapeHtml(row.dept)}</td><td>${escapeHtml(row.check_in)}</td><td>${escapeHtml(row.check_out)}</td><td class="num">${escapeHtml(String(row.worked_hours))}</td></tr>`).join('')}</tbody></table></div>` : '<div class="notice info"><i data-lucide="info"></i><div>Belum ada catatan kehadiran base.</div></div>'}
+      </div>
+      <div class="modal-foot">
+        ${BOOT.user && BOOT.user.hasHrAccess ? '<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="/web#model=hr.attendance&view_type=list"><i data-lucide="external-link"></i>Buka di Odoo</a>' : ''}
+        <button class="btn btn-primary" type="button" data-action="close-overlay">Tutup</button>
+      </div>`;
+  }
+
+  function hrLeaveCalendarModal(data) {
+    const leaves = (data && data.leaves) || [];
+    const year = data.year;
+    const month = data.month;
+    const first = new Date(year, month - 1, 1);
+    const daysInMonth = new Date(year, month, 0).getDate();
+    const startOffset = (first.getDay() + 6) % 7;
+    const cells = [];
+    for (let i = 0; i < startOffset; i += 1) cells.push(null);
+    for (let day = 1; day <= daysInMonth; day += 1) cells.push(day);
+    while (cells.length % 7) cells.push(null);
+    const monthLabel = first.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+    const dayKey = day => `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    const dayLeaves = day => leaves.filter(leave => leave.start <= dayKey(day) && leave.end >= dayKey(day));
+    const rows = [];
+    for (let i = 0; i < cells.length; i += 7) rows.push(cells.slice(i, i + 7));
+    return `
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow" style="margin-bottom:6px">SDM · kalender cuti base</div>
+          <h2>Kalender cuti · ${escapeHtml(monthLabel)}</h2>
+          <div class="sub">${leaves.length} cuti disetujui di bulan ini</div>
+        </div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="table-wrap"><table class="data compact" style="table-layout:fixed"><thead><tr>${['Sen','Sel','Rab','Kam','Jum','Sab','Min'].map(day => `<th style="text-align:center">${day}</th>`).join('')}</tr></thead><tbody>
+          ${rows.map(row => `<tr>${row.map(day => `<td style="vertical-align:top;min-height:64px;height:70px">${day ? `<strong>${day}</strong>${dayLeaves(day).map(leave => `<div style="margin-top:3px"><span class="chip dueout" style="font-size:9px;padding:1px 4px;display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${contactName(leave.employee, leave.partnerId)}</span></div>`).join('')}` : ''}</td>`).join('')}</tr>`).join('')}
+        </tbody></table></div>
+      </div>
+      <div class="modal-foot">
+        ${BOOT.user && BOOT.user.hasHrAccess ? '<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="/web#model=hr.leave&view_type=calendar"><i data-lucide="external-link"></i>Buka di Odoo</a>' : ''}
+        <button class="btn btn-primary" type="button" data-action="close-overlay">Tutup</button>
+      </div>`;
+  }
+
+  function newEmployeeModal() {
+    const departments = BOOT.hrDepartments || [];
+    return `
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow" style="margin-bottom:6px">SDM · karyawan baru</div>
+          <h2>Tambah karyawan</h2>
+          <div class="sub">Karyawan dibuat di hr.employee base dan tercatat di absensi hari ini.</div>
+        </div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="field"><label for="emp-name">Nama lengkap</label><input id="emp-name" placeholder="mis. Putu Darma" autocomplete="off"></div>
+          <div class="field"><label for="emp-dept">Departemen</label><select id="emp-dept"><option value="">Pilih departemen…</option>${departments.map(dept => `<option value="${escapeHtml(dept.label)}">${escapeHtml(dept.label)}</option>`).join('')}</select></div>
+          <div class="field"><label for="emp-role">Jabatan</label><input id="emp-role" placeholder="mis. Agen Kantor Depan" autocomplete="off"></div>
+        </div>
+        <div class="notice info" style="margin-top:14px"><i data-lucide="info"></i><div>Karyawan akan tersedia di Odoo HR; data kustom lama tetap ditautkan untuk tampilan operasional.</div></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" type="button" data-action="close-overlay">Batal</button>
+        <button class="btn btn-primary" type="button" data-action="create-employee"><i data-lucide="check"></i>Simpan karyawan</button>
+      </div>`;
+  }
+
+  function hrJobListModal(data) {
+    const rows = (data && data.rows) || [];
+    return `
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow" style="margin-bottom:6px">SDM · rekrutmen</div>
+          <h2>Lowongan terbuka</h2>
+          <div class="sub">${rows.length} lowongan dari hr.job base</div>
+        </div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        ${rows.length ? `<div class="table-wrap"><table class="data compact"><thead><tr><th>Posisi</th><th>Departemen</th><th class="num">Lowongan</th><th>Tahap</th><th class="num">Kandidat</th></tr></thead><tbody>${rows.map(row => `<tr><td><strong class="strong">${escapeHtml(row.role)}</strong></td><td>${escapeHtml(row.dept)}</td><td class="num">${row.openings}</td><td>${escapeHtml(row.stage)}</td><td class="num">${row.applicants}</td></tr>`).join('')}</tbody></table></div>` : '<div class="notice info"><i data-lucide="info"></i><div>Belum ada lowongan base.</div></div>'}
+      </div>
+      <div class="modal-foot">
+        ${BOOT.user && BOOT.user.hasHrAccess ? '<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="/web#model=hr.job&view_type=list"><i data-lucide="external-link"></i>Buka di Odoo</a>' : ''}
+        <button class="btn btn-primary" type="button" data-action="close-overlay">Tutup</button>
+      </div>`;
+  }
+
+  function newJobModal() {
+    const departments = BOOT.hrDepartments || [];
+    return `
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow" style="margin-bottom:6px">SDM · lowongan baru</div>
+          <h2>Pasang lowongan</h2>
+          <div class="sub">Lowongan dibuat di hr.job base dan ditautkan ke daftar lowongan operasional.</div>
+        </div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="field"><label for="job-role">Posisi</label><input id="job-role" placeholder="mis. Petugas Tata Graha" autocomplete="off"></div>
+          <div class="field"><label for="job-dept">Departemen</label><select id="job-dept"><option value="">Pilih departemen…</option>${departments.map(dept => `<option value="${escapeHtml(dept.label)}">${escapeHtml(dept.label)}</option>`).join('')}</select></div>
+          <div class="field"><label for="job-openings">Jumlah lowongan</label><input id="job-openings" type="number" min="1" step="1" value="1"></div>
+        </div>
+        <div class="notice info" style="margin-top:14px"><i data-lucide="info"></i><div>Lowongan akan tersedia di Odoo Rekrutmen dan dapat menerima kandidat.</div></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" type="button" data-action="close-overlay">Batal</button>
+        <button class="btn btn-primary" type="button" data-action="create-job"><i data-lucide="check"></i>Pasang lowongan</button>
+      </div>`;
+  }
+
+  function newApplicantModal() {
+    const jobs = (BOOT.hrOpenRoles || []).filter(job => job.jobId);
+    return `
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow" style="margin-bottom:6px">SDM · rekrutmen</div>
+          <h2>Tambah kandidat</h2>
+          <div class="sub">Kandidat dibuat di hr.candidate/hr.applicant base; wawancara menjadi mail.activity.</div>
+        </div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="field"><label for="app-name">Nama kandidat</label><input id="app-name" placeholder="mis. Ayu Permata" autocomplete="off"></div>
+          <div class="field"><label for="app-email">Email</label><input id="app-email" type="email" placeholder="kandidat@email.com" autocomplete="off"></div>
+          <div class="field"><label for="app-job">Posisi</label><select id="app-job">${jobs.map(job => `<option value="${job.jobId}">${escapeHtml(job.role)} · ${escapeHtml(job.dept || '')}</option>`).join('')}</select></div>
+          <div class="field"><label for="app-interview">Tanggal wawancara (opsional)</label><input id="app-interview" type="date"></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" type="button" data-action="close-overlay">Batal</button>
+        <button class="btn btn-primary" type="button" data-action="create-applicant"><i data-lucide="check"></i>Simpan kandidat</button>
+      </div>`;
+  }
+
+  function hrApplicantPipelineModal(data) {
+    const rows = (data && data.rows) || [];
+    return `
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow" style="margin-bottom:6px">SDM · rekrutmen</div>
+          <h2>Pipeline kandidat</h2>
+          <div class="sub">${rows.length} kandidat di hr.applicant base</div>
+        </div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        ${rows.length ? `<div class="table-wrap"><table class="data compact"><thead><tr><th>Kandidat</th><th>Posisi</th><th>Tahap</th><th>Email</th><th>Aktivitas</th></tr></thead><tbody>${rows.map(row => `<tr><td><strong class="strong">${contactName(row.name)}</strong></td><td>${escapeHtml(row.job)}</td><td>${escapeHtml(row.stage)}</td><td>${escapeHtml(row.email)}</td><td>${row.activity ? `${escapeHtml(row.activity)}<span class="sub">${escapeHtml(row.activityDate)}</span>` : '—'}</td></tr>`).join('')}</tbody></table></div>` : '<div class="notice info"><i data-lucide="person-add"></i><div>Belum ada kandidat base.</div></div>'}
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" type="button" data-action="new-applicant"><i data-lucide="user-plus"></i>Tambah kandidat</button>
+        ${BOOT.user && BOOT.user.hasHrAccess ? '<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="/web#model=hr.applicant&view_type=kanban"><i data-lucide="external-link"></i>Buka di Odoo</a>' : ''}
+        <button class="btn btn-primary" type="button" data-action="close-overlay">Tutup</button>
+      </div>`;
+  }
+
+  function hkAssignModal() {
+    const staff = HK_STAFF.filter(member => member.id);
+    return `
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow" style="margin-bottom:6px">Tata Graha · penugasan</div>
+          <h2>Bagikan tugas</h2>
+          <div class="sub">Assign petugas untuk setiap tugas aktif; kosongkan untuk melepas penugasan.</div>
+        </div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="table-wrap"><table class="data compact"><thead><tr><th>Kamar</th><th>Tugas</th><th>Status</th><th>Petugas</th></tr></thead><tbody>
+          ${HK_TASKS.map(task => `<tr><td><strong class="strong">${escapeHtml(String(task.room))}</strong><span class="sub">Lantai ${task.floor}</span></td><td>${escapeHtml(task.type)}</td><td>${escapeHtml(task.state)}</td><td><select id="hk-assign-${task.id}"><option value="">Belum ditugaskan</option>${staff.map(member => `<option value="${member.id}" ${member.name === task.attendant ? 'selected' : ''}>${escapeHtml(member.name)}</option>`).join('')}</select></td></tr>`).join('')}
+        </tbody></table></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" type="button" data-action="close-overlay">Batal</button>
+        <button class="btn btn-primary" type="button" data-action="save-hk-assign"><i data-lucide="check"></i>Simpan penugasan</button>
+      </div>`;
+  }
+
+  function hkTaskListModal() {
+    return `
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow" style="margin-bottom:6px">Tata Graha · daftar</div>
+          <h2>Daftar tugas kamar</h2>
+          <div class="sub">${HK_TASKS.length} tugas dari mai.housekeeping.task</div>
+        </div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="table-wrap"><table class="data compact"><thead><tr><th>Kamar</th><th>Lantai</th><th>Jenis</th><th>Petugas</th><th>Prioritas</th><th>Status</th><th>Jatuh tempo</th></tr></thead><tbody>
+          ${HK_TASKS.map(task => `<tr><td><strong class="strong">${escapeHtml(String(task.room))}</strong></td><td>${task.floor}</td><td>${escapeHtml(task.type)}</td><td>${escapeHtml(task.attendant)}</td><td>${escapeHtml(task.priority)}</td><td>${escapeHtml(task.state)}</td><td>${escapeHtml(task.due)}</td></tr>`).join('')}
+        </tbody></table></div>
+      </div>
+      <div class="modal-foot"><button class="btn btn-primary" type="button" data-action="close-overlay">Tutup</button></div>`;
+  }
+
+  function hkInspectModal() {
+    const rooms = ROOMS.filter(room => room.id);
+    const staff = HK_STAFF.filter(member => member.id);
+    return `
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow" style="margin-bottom:6px">Tata Graha · mutu</div>
+          <h2>Tambah inspeksi</h2>
+          <div class="sub">Catat hasil inspeksi kamar; metrik mutu dihitung ulang setelah halaman dimuat.</div>
+        </div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="field"><label for="hk-inspect-room">Kamar</label><select id="hk-inspect-room">${rooms.map(room => `<option value="${room.id}">${escapeHtml(room.number)} · ${escapeHtml(room.roomType || '')}</option>`).join('')}</select></div>
+          <div class="field"><label for="hk-inspect-staff">Inspektur</label><select id="hk-inspect-staff"><option value="">Tanpa inspektur</option>${staff.map(member => `<option value="${member.id}">${escapeHtml(member.name)}</option>`).join('')}</select></div>
+          <div class="field"><label for="hk-inspect-result">Hasil</label><select id="hk-inspect-result"><option value="pass">Lulus</option><option value="repass">Pembersihan ulang</option></select></div>
+          <div class="field"><label for="hk-inspect-duration">Durasi (menit)</label><input id="hk-inspect-duration" type="number" min="1" step="1" value="8"></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" type="button" data-action="close-overlay">Batal</button>
+        <button class="btn btn-primary" type="button" data-action="save-hk-inspect"><i data-lucide="check"></i>Simpan inspeksi</button>
+      </div>`;
+  }
+
+  function maintenanceTicketModal() {
+    const roomId = state.modal && state.modal.roomId;
+    const roomNumber = (state.modal && state.modal.roomNumber) || '';
+    return `
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow" style="margin-bottom:6px">Tata Graha · pemeliharaan</div>
+          <h2>Laporkan kendala kamar ${escapeHtml(roomNumber)}</h2>
+          <div class="sub">Tiket dibuat di Pusat Bantuan dengan kategori Pemeliharaan.</div>
+        </div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="field"><label for="mt-title">Subjek</label><input id="mt-title" value="Kendala kamar ${escapeHtml(roomNumber)}" autocomplete="off"></div>
+        <div class="field"><label for="mt-desc">Rincian kendala</label><textarea id="mt-desc" placeholder="Jelaskan kerusakan atau kebutuhan perbaikan…"></textarea></div>
+        <div class="notice info"><i data-lucide="info"></i><div>Tiket internal dibuat atas nama Tim Operasional; kamar tetap mengikuti status tata graha saat ini.</div></div>
+        <input id="mt-room-id" type="hidden" value="${roomId || ''}">
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" type="button" data-action="close-overlay">Batal</button>
+        <button class="btn btn-primary" type="button" data-action="submit-maintenance"><i data-lucide="wrench"></i>Laporkan</button>
+      </div>`;
+  }
+
+  function hkLinenModal() {
+    const linen = (BOOT.hkLinen || []).filter(item => item.itemId);
+    return `
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow" style="margin-bottom:6px">Tata Graha · stok</div>
+          <h2>Catat pemakaian linen &amp; amenitas</h2>
+          <div class="sub">Konsumsi dicatat sebagai stock.move base dari gudang ke lokasi produksi.</div>
+        </div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="table-wrap"><table class="data compact"><thead><tr><th>Item</th><th class="num">Tersedia</th><th class="num">Target</th><th class="num">Pakai</th></tr></thead><tbody>
+          ${linen.map(item => `<tr><td><strong class="strong">${productName(item.label, item.itemId)}</strong></td><td class="num">${escapeHtml(String(item.onHand))} ${escapeHtml(item.unit)}</td><td class="num">${escapeHtml(String(item.par))} ${escapeHtml(item.unit)}</td><td class="num"><input id="hk-linen-${item.itemId}" type="number" min="0" step="0.01" value="0" style="width:90px;text-align:right"></td></tr>`).join('')}
+        </tbody></table></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" type="button" data-action="close-overlay">Batal</button>
+        <button class="btn btn-primary" type="button" data-action="save-hk-linen"><i data-lucide="check"></i>Catat pemakaian</button>
+      </div>`;
+  }
+
+  function refundModal(r) {
+    return `
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow" style="margin-bottom:6px">Reservasi · refund</div>
+          <h2>Refund ${escapeHtml(r.guest)}</h2>
+          <div class="sub">${r.id} · dibayar ${rupiah(r.paid)} · saldo ${rupiah(r.balance)}</div>
+        </div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="field"><label for="refund-amount">Jumlah refund (Rp)</label><input id="refund-amount" type="number" min="1" step="1" max="${r.paid}" value="${Math.min(r.paid, r.total)}"></div>
+        <div class="field"><label for="refund-memo">Memo</label><input id="refund-memo" placeholder="Alasan refund untuk tamu" autocomplete="off"></div>
+        <div class="notice info"><i data-lucide="info"></i><div>Refund membuat credit note dan account.payment keluar base; jumlah dibayar reservasi berkurang.</div></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" type="button" data-action="close-overlay">Batal</button>
+        <button class="btn btn-primary" type="button" data-action="submit-refund"><i data-lucide="undo-2"></i>Proses refund</button>
+      </div>`;
+  }
+
+  function contactDetailModal(data) {
+    if (!data || data.found === false) {
+      return `
+        <div class="modal-head">
+          <div><div class="eyebrow" style="margin-bottom:6px">Contacts · res.partner</div><h2>Kontak tidak ditemukan</h2><div class="sub">${escapeHtml((data && data.name) || '')}</div></div>
+          <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+        </div>
+        <div class="modal-body"><div class="notice info"><i data-lucide="contact-round"></i><div>Data kontak untuk nama ini belum tersedia di Contacts Odoo.</div></div></div>
+        <div class="modal-foot"><button class="btn btn-primary" type="button" data-action="close-overlay">Tutup</button></div>`;
+    }
+    const address = [data.street, data.street2, data.city, data.state, data.zip, data.country].filter(Boolean).join(', ');
+    const categories = (data.categories || []).join(', ');
+    return `
+      <div class="modal-head">
+        <div><div class="eyebrow" style="margin-bottom:6px">Contacts · res.partner</div><h2>${escapeHtml(data.name)}</h2><div class="sub">${escapeHtml([data.job_title, data.parent_name].filter(Boolean).join(' · ') || 'Detail kontak Odoo')}</div></div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="info-grid">
+          <div class="info-item"><div class="l">Email</div><div class="v">${escapeHtml(data.email || '—')}</div></div>
+          <div class="info-item"><div class="l">Telepon</div><div class="v">${escapeHtml(data.phone || data.mobile || '—')}</div></div>
+          <div class="info-item"><div class="l">Jabatan</div><div class="v">${escapeHtml(data.job_title || '—')}</div></div>
+          <div class="info-item"><div class="l">Perusahaan</div><div class="v">${escapeHtml(data.parent_name || '—')}<small>${data.is_company ? 'Kontak perusahaan' : 'Kontak perorangan'}</small></div></div>
+          <div class="info-item"><div class="l">Alamat</div><div class="v">${escapeHtml(address || '—')}</div></div>
+          <div class="info-item"><div class="l">NPWP / VAT</div><div class="v">${escapeHtml(data.vat || '—')}</div></div>
+          <div class="info-item"><div class="l">Kategori</div><div class="v">${escapeHtml(categories || '—')}</div></div>
+          <div class="info-item"><div class="l">Status</div><div class="v">${data.customer_rank ? 'Pelanggan' : 'Kontak'}${data.supplier_rank ? ' · Pemasok' : ''}${data.employee_name ? ' · Karyawan ' + escapeHtml(data.employee_name) : ''}<small>${escapeHtml(data.department || '')}</small></div></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <a class="btn btn-ghost btn-sm" href="${escapeHtml(data.odoo_url || '#')}" target="_blank" rel="noopener"><i data-lucide="external-link"></i>Buka di Contacts Odoo</a>
+        <button class="btn btn-primary" type="button" data-action="close-overlay">Tutup</button>
+      </div>`;
+  }
+
+  function productDetailModal(data) {
+    if (!data || data.found === false) {
+      return `
+        <div class="modal-head">
+          <div><div class="eyebrow" style="margin-bottom:6px">Products · product.product</div><h2>Produk tidak ditemukan</h2><div class="sub">${escapeHtml((data && data.name) || '')}</div></div>
+          <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+        </div>
+        <div class="modal-body"><div class="notice info"><i data-lucide="package-search"></i><div>Data barang untuk nama ini belum tersedia di Products Odoo.</div></div></div>
+        <div class="modal-foot"><button class="btn btn-primary" type="button" data-action="close-overlay">Tutup</button></div>`;
+    }
+    return `
+      <div class="modal-head">
+        <div><div class="eyebrow" style="margin-bottom:6px">Products · product.product</div><h2>${escapeHtml(data.name)}</h2><div class="sub">${escapeHtml([data.default_code, data.category].filter(Boolean).join(' · ') || 'Detail produk Odoo')}</div></div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="info-grid">
+          <div class="info-item"><div class="l">Kode</div><div class="v">${escapeHtml(data.default_code || '—')}<small>${escapeHtml(data.barcode || '')}</small></div></div>
+          <div class="info-item"><div class="l">Kategori</div><div class="v">${escapeHtml(data.category || '—')}</div></div>
+          <div class="info-item"><div class="l">Satuan</div><div class="v">${escapeHtml(data.uom || '—')}</div></div>
+          <div class="info-item"><div class="l">Harga jual</div><div class="v">${rupiah(data.list_price || 0)}</div></div>
+          <div class="info-item"><div class="l">Harga pokok</div><div class="v">${rupiah(data.standard_price || 0)}</div></div>
+          <div class="info-item"><div class="l">Stok tersedia</div><div class="v">${escapeHtml(String(data.qty_available || 0))}<small>${escapeHtml(data.location || '')}</small></div></div>
+          <div class="info-item"><div class="l">Reorder min / max</div><div class="v">${escapeHtml(String(data.reorder_min || 0))} / ${escapeHtml(String(data.reorder_max || 0))}</div></div>
+          <div class="info-item"><div class="l">Status</div><div class="v">${data.is_inventory ? 'Item inventaris' : 'Produk'}<small>${data.purchase_ok ? 'Dapat dibeli' : ''}${data.sale_ok ? ' · Dapat dijual' : ''}</small></div></div>
+          ${data.seller ? `<div class="info-item"><div class="l">Pemasok</div><div class="v">${escapeHtml(data.seller)}</div></div>` : ''}
+          ${data.description ? `<div class="info-item" style="grid-column:1/-1"><div class="l">Deskripsi</div><div class="v">${escapeHtml(data.description)}</div></div>` : ''}
+        </div>
+      </div>
+      <div class="modal-foot">
+        <a class="btn btn-ghost btn-sm" href="${escapeHtml(data.odoo_url || '#')}" target="_blank" rel="noopener"><i data-lucide="external-link"></i>Buka di Products Odoo</a>
+        <button class="btn btn-primary" type="button" data-action="close-overlay">Tutup</button>
+      </div>`;
+  }
+
+  function profileModal() {
+    const user = BOOT.user || {};
+    return `
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow" style="margin-bottom:6px">Profil · pengaturan</div>
+          <h2>Profil saya</h2>
+          <div class="sub">Perubahan disimpan pada partner pengguna Odoo.</div>
+        </div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="field"><label for="profile-name">Nama</label><input id="profile-name" value="${escapeHtml(user.name || '')}" autocomplete="off"></div>
+          <div class="field"><label for="profile-email">Email</label><input id="profile-email" type="email" value="${escapeHtml(user.email || '')}" autocomplete="off"></div>
+          <div class="field"><label>Peran</label><input value="${escapeHtml(user.roleLabel || '')}" disabled></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" type="button" data-action="close-overlay">Batal</button>
+        <button class="btn btn-primary" type="button" data-action="save-profile"><i data-lucide="check"></i>Simpan profil</button>
+      </div>`;
+  }
+
+  function notificationPrefsModal() {
+    const user = BOOT.user || {};
+    return `
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow" style="margin-bottom:6px">Profil · notifikasi</div>
+          <h2>Preferensi notifikasi</h2>
+          <div class="sub">Preferensi disimpan pada pengguna Odoo.</div>
+        </div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="field"><label><input id="np-email" type="checkbox" ${user.notificationEmail ? 'checked' : ''}> Notifikasi email</label></div>
+        <div class="field"><label><input id="np-desktop" type="checkbox" ${user.notificationDesktop ? 'checked' : ''}> Notifikasi desktop</label></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" type="button" data-action="close-overlay">Batal</button>
+        <button class="btn btn-primary" type="button" data-action="save-notification-prefs"><i data-lucide="check"></i>Simpan preferensi</button>
+      </div>`;
+  }
+
+  function shortcutsModal() {
+    return `
+      <div class="modal-head">
+        <div><div class="eyebrow" style="margin-bottom:6px">Bantuan · keyboard</div><h2>Pintasan keyboard</h2><div class="sub">Navigasi cepat di backoffice.</div></div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="table-wrap"><table class="data compact"><thead><tr><th>Pintasan</th><th>Aksi</th></tr></thead><tbody>
+          <tr><td><strong>⌘K / Ctrl+K</strong></td><td>Buka pencarian perintah</td></tr>
+          <tr><td><strong>Esc</strong></td><td>Tutup modal, drawer, atau popover</td></tr>
+          <tr><td><strong>N</strong></td><td>Buka aksi cepat Buat baru</td></tr>
+        </tbody></table></div>
+      </div>
+      <div class="modal-foot"><button class="btn btn-primary" type="button" data-action="close-overlay">Tutup</button></div>`;
+  }
+
+  function helpModal() {
+    return `
+      <div class="modal-head">
+        <div><div class="eyebrow" style="margin-bottom:6px">Bantuan · pusat bantuan</div><h2>Pusat bantuan M-AI HMS</h2><div class="sub">Panduan singkat layar dan kontak dukungan.</div></div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="info-grid">
+          <div class="info-item"><div class="l">Resepsionis</div><div class="v">Check-in, check-out, folio, dan pembayaran<small>Gunakan drawer reservasi untuk aksi tamu.</small></div></div>
+          <div class="info-item"><div class="l">Keuangan</div><div class="v">Faktur, tagihan, pembayaran, refund<small>Semua dokumen memakai account.move dan account.payment base.</small></div></div>
+          <div class="info-item"><div class="l">Inventaris</div><div class="v">PO, penerimaan, tagihan vendor, buku stok<small>Gunakan purchase.order, stock.picking, dan stock.quant base.</small></div></div>
+          <div class="info-item"><div class="l">SDM</div><div class="v">Karyawan, absensi, cuti, rekrutmen<small>Data memakai hr.employee, hr.attendance, hr.leave, hr.applicant.</small></div></div>
+        </div>
+        <div class="notice info" style="margin-top:14px"><i data-lucide="mail"></i><div>Butuh bantuan lain? Hubungi tim M-AI Solution melalui pengelola aplikasi internal Anda.</div></div>
+      </div>
+      <div class="modal-foot"><button class="btn btn-primary" type="button" data-action="close-overlay">Tutup</button></div>`;
+  }
+
+  function modifyDatesModal(r) {
+    const checkedIn = r.stateCode === 'checked_in';
+    return `
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow" style="margin-bottom:6px">Reservasi · tanggal</div>
+          <h2>Ubah tanggal menginap</h2>
+          <div class="sub">${escapeHtml(r.id)} · ${escapeHtml(r.guest)} · total dihitung ulang dari tarif kamar base.</div>
+        </div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="field"><label for="md-arrival">Kedatangan</label><input id="md-arrival" type="date" value="${escapeHtml(r.arrivalIso || '')}" ${checkedIn ? 'disabled' : ''}></div>
+          <div class="field"><label for="md-departure">Keberangkatan</label><input id="md-departure" type="date" value="${escapeHtml(r.departureIso || '')}"></div>
+        </div>
+        <div class="notice info" style="margin-top:14px"><i data-lucide="info"></i><div>Ketersediaan dan kapasitas tipe kamar diperiksa ulang saat menyimpan; folio mengikuti total baru.</div></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" type="button" data-action="close-overlay">Batal</button>
+        <button class="btn btn-primary" type="button" data-action="submit-modify-dates"><i data-lucide="check"></i>Simpan tanggal</button>
+      </div>`;
+  }
+
+  function moveRoomModal(r) {
+    const rooms = ROOMS
+      .filter(room => room.id && room.number !== r.room && room.status !== 'occupied' && room.status !== 'ooo')
+      .sort((a, b) => Number(a.number) - Number(b.number));
+    return `
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow" style="margin-bottom:6px">Reservasi · kamar</div>
+          <h2>Pindah kamar</h2>
+          <div class="sub">${escapeHtml(r.id)} · sekarang ${escapeHtml(r.room || '—')} · ${escapeHtml(r.roomType || '')}</div>
+        </div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="field"><label for="mv-room">Kamar baru</label><select id="mv-room">${rooms.map(room => `<option value="${room.id}" data-room-type="${escapeHtml(room.roomType || '')}">${escapeHtml(room.number)} · ${escapeHtml(room.roomType || '')}</option>`).join('')}</select></div>
+        <div class="notice info"><i data-lucide="info"></i><div>Kamar harus bebas dari reservasi aktif. Tipe berbeda akan diproses sebagai upgrade dan tarif dihitung ulang.</div></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" type="button" data-action="close-overlay">Batal</button>
+        <button class="btn btn-primary" type="button" data-action="submit-move-room"><i data-lucide="check"></i>Pindahkan</button>
+      </div>`;
+  }
+
+  function prearrivalModal(r) {
+    return `
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow" style="margin-bottom:6px">Reservasi · pra-kedatangan</div>
+          <h2>Pre-arrival</h2>
+          <div class="sub">${escapeHtml(r.id)} · ${escapeHtml(r.guest)}</div>
+        </div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="field"><label for="pa-requests">Permintaan khusus</label><textarea id="pa-requests" placeholder="Preferensi kamar, perayaan, kebutuhan khusus…">${escapeHtml(r.specialRequests || '')}</textarea></div>
+        <div class="field"><label><input id="pa-early" type="checkbox" ${r.earlyCheckin ? 'checked' : ''}> Check-in lebih awal</label></div>
+        <div class="field"><label><input id="pa-quiet" type="checkbox" ${r.quietRoom ? 'checked' : ''}> Kamar tenang</label></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" type="button" data-action="close-overlay">Batal</button>
+        <button class="btn btn-primary" type="button" data-action="save-prearrival"><i data-lucide="check"></i>Simpan pre-arrival</button>
+      </div>`;
+  }
+
+  function nightAuditModal(data) {
+    const closed = data.state === 'closed';
+    return `
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow" style="margin-bottom:6px">Akuntansi · audit malam</div>
+          <h2>Audit malam · ${escapeHtml(data.date || '')}</h2>
+          <div class="sub">Status ${escapeHtml(data.stateName || data.state || '')}</div>
+        </div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="stat-grid" style="margin-top:0">
+          ${kpi('Pendapatan kamar', 'bed-double', 'teal', rupiahKpi(data.totalRoom || 0))}
+          ${kpi('Pendapatan layanan', 'concierge-bell', 'gold', rupiahKpi(data.totalService || 0))}
+          ${kpi('Total pendapatan', 'receipt-text', 'green', rupiahKpi(data.totalRevenue || 0))}
+          ${kpi('Faktur diposting', 'file-check-2', 'teal', String(data.invoiceCount || 0), `<span class="kpi-note">${rupiah(data.totalInvoiced || 0)} total</span>`)}
+        </div>
+        ${closed ? `<div class="notice success" style="margin-top:14px"><i data-lucide="check-circle-2"></i><div>Ditutup ${escapeHtml(data.closedAt || '')} oleh ${escapeHtml(data.closedBy || '')}.${data.reopenReason ? '<br>Dibuka kembali sebelumnya: ' + escapeHtml(data.reopenReason) : ''}</div></div>
+          <div class="field" style="margin-top:14px"><label for="na-reason">Alasan membuka kembali</label><textarea id="na-reason" placeholder="Alasan audit perlu dibuka kembali…"></textarea></div>` : '<div class="notice info" style="margin-top:14px"><i data-lucide="info"></i><div>Menutup audit menghitung pendapatan kamar dan layanan dari folio bertanggal hari ini.</div></div>'}
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" type="button" data-action="close-overlay">Tutup</button>
+        ${closed ? '<button class="btn btn-primary" type="button" data-action="reopen-night-audit"><i data-lucide="lock-open"></i>Buka kembali</button>' : '<button class="btn btn-primary" type="button" data-action="close-night-audit"><i data-lucide="lock"></i>Tutup hari</button>'}
+      </div>`;
+  }
+
+  function roomBlockModal() {
+    const blockTypes = BOOT.roomBlockTypes || [];
+    return `
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow" style="margin-bottom:6px">Papan Kamar · blokir</div>
+          <h2>Blokir kamar ${escapeHtml((state.modal && state.modal.roomNumber) || '')}</h2>
+          <div class="sub">Blokir kamar untuk rentang tanggal tertentu; kamar tidak dihitung tersedia.</div>
+        </div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="field"><label for="rb-from">Dari tanggal</label><input id="rb-from" type="date" value="${BOOT.todayIso || ''}"></div>
+          <div class="field"><label for="rb-to">Sampai tanggal</label><input id="rb-to" type="date" value="${BOOT.defaultCheckoutIso || BOOT.todayIso || ''}"></div>
+          <div class="field"><label for="rb-type">Jenis</label><select id="rb-type">${blockTypes.map(type => `<option value="${escapeHtml(type.code)}">${escapeHtml(type.name)}</option>`).join('')}</select></div>
+        </div>
+        <div class="field"><label for="rb-reason">Alasan</label><input id="rb-reason" placeholder="mis. perbaikan AC" autocomplete="off"></div>
+        <input id="rb-room-id" type="hidden" value="${(state.modal && state.modal.roomId) || ''}">
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" type="button" data-action="close-overlay">Batal</button>
+        <button class="btn btn-primary" type="button" data-action="submit-room-block"><i data-lucide="lock"></i>Simpan blokir</button>
+      </div>`;
+  }
+
+  function hrPayrollModal(data) {
+    const batch = data && data.batch;
+    const lines = (batch && batch.lines) || [];
+    return `
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow" style="margin-bottom:6px">SDM · penggajian</div>
+          <h2>${batch ? escapeHtml(batch.name) : 'Batch penggajian'}</h2>
+          <div class="sub">${batch ? `${escapeHtml(batch.periodStart)}–${escapeHtml(batch.periodEnd)} · ${escapeHtml(batch.stateName)}` : 'Belum ada batch untuk properti ini.'}</div>
+        </div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        ${batch ? `<div class="stat-grid" style="margin-top:0">
+          ${kpi('Kontrak', 'users', 'teal', String(batch.lineCount || 0))}
+          ${kpi('Bruto', 'wallet-cards', 'gold', rupiahKpi(batch.grossTotal || 0))}
+          ${kpi('Gaji bersih', 'banknote', 'green', rupiahKpi(batch.netTotal || 0))}
+        </div>
+        <div class="table-wrap" style="margin-top:14px"><table class="data compact"><thead><tr><th>Karyawan</th><th>Kontrak</th><th class="num">Gaji pokok</th><th class="num">Bersih</th></tr></thead><tbody>
+          ${lines.map(line => `<tr><td><strong class="strong">${escapeHtml(line.employee)}</strong><span class="sub">${escapeHtml(line.dept)}</span></td><td>${escapeHtml(line.contract)}</td><td class="num">${rupiah(line.wage)}</td><td class="num">${rupiah(line.net)}</td></tr>`).join('')}
+        </tbody></table></div>
+        ${batch.state === 'confirmed' ? `<div class="notice info" style="margin-top:14px"><i data-lucide="book-open"></i><div>Jurnal ${escapeHtml(batch.journalName)} sudah diposting; lanjutkan pembayaran base.</div></div>` : ''}
+        ${batch.state === 'paid' ? `<div class="notice success" style="margin-top:14px"><i data-lucide="check-circle-2"></i><div>${batch.paymentCount} pembayaran base senilai ${rupiah(batch.paidTotal)} sudah diposting.</div></div>` : ''}` : '<div class="notice info"><i data-lucide="info"></i><div>Batch dibuat dari kontrak base yang aktif; kontrak karyawan disiapkan otomatis bila belum ada.</div></div>'}
+      </div>
+      <div class="modal-foot">
+        ${!batch || batch.state === 'draft' ? `<button class="btn btn-ghost" type="button" data-action="generate-hr-payroll"><i data-lucide="file-plus"></i>${batch ? 'Siapkan ulang' : 'Buat batch'}</button>` : ''}
+        ${batch && batch.state === 'draft' ? '<button class="btn btn-primary" type="button" data-action="confirm-hr-payroll"><i data-lucide="book-open"></i>Konfirmasi &amp; jurnal</button>' : ''}
+        ${batch && batch.state === 'confirmed' ? '<button class="btn btn-primary" type="button" data-action="pay-hr-payroll"><i data-lucide="banknote"></i>Bayar gaji</button>' : ''}
+        <button class="btn btn-ghost" type="button" data-action="close-overlay">Tutup</button>
+      </div>`;
+  }
+
+  function hrRosterModal(data) {
+    const rows = (data && data.rows) || [];
+    const shifts = (data && data.shifts) || [];
+    return `
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow" style="margin-bottom:6px">SDM · roster shift</div>
+          <h2>Roster ${escapeHtml((data && data.date) || '')}</h2>
+          <div class="sub">${rows.length} karyawan · ${shifts.length} shift</div>
+        </div>
+        <button class="drawer-close" type="button" data-action="close-overlay" aria-label="Tutup"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="table-wrap"><table class="data compact"><thead><tr><th>Karyawan</th><th>Departemen</th><th>Shift</th></tr></thead><tbody>
+          ${rows.map(row => `<tr><td><strong class="strong">${escapeHtml(row.employee)}</strong></td><td>${escapeHtml(row.dept)}</td><td><span class="chip inhouse">${escapeHtml(row.shift)}</span></td></tr>`).join('')}
+        </tbody></table></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" type="button" data-action="rotate-hr-roster"><i data-lucide="refresh-cw"></i>Jalankan rotasi</button>
+        <button class="btn btn-primary" type="button" data-action="close-overlay">Tutup</button>
+      </div>`;
+  }
+
   function roomModal(room) {
+    const stay = RESERVATIONS.find(item => item.room === room.number && ['inhouse', 'dueout'].includes(item.status));
     const label = room.status === 'occupied' ? 'Terisi' : room.status === 'clean' ? 'Kosong · siap' : room.status === 'dirty' ? 'Kosong · kotor' : 'Dalam perbaikan';
     const sub = room.status === 'occupied' ? `${room.guest} · berangkat ${room.checkout}` : room.status === 'clean' ? 'Sudah diperiksa dan siap dijual' : room.status === 'dirty' ? 'Tata Graha belum merilis kamar' : room.reason;
     return `
@@ -2707,7 +4185,7 @@
         <div class="info-grid">
           <div class="info-item"><div class="l">Tipe kamar</div><div class="v">${room.roomType}<small>${(ROOM_TYPE_BEDS[room.roomType] || {}).label || ''}</small></div></div>
           <div class="info-item"><div class="l">Status saat ini</div><div class="v">${label}<small>${sub}</small></div></div>
-          <div class="info-item"><div class="l">Tamu</div><div class="v">${room.status === 'occupied' ? escapeHtml(room.guest) : '—'}<small>${room.status === 'occupied' ? 'Keberangkatan ' + room.checkout : 'Tidak ada tamu di kamar'}</small></div></div>
+          <div class="info-item"><div class="l">Tamu</div><div class="v">${room.status === 'occupied' ? contactName(room.guest, room.partnerId) : '—'}<small>${room.status === 'occupied' ? 'Keberangkatan ' + room.checkout : 'Tidak ada tamu di kamar'}</small></div></div>
           <div class="info-item"><div class="l">Tata Graha</div><div class="v">${room.status === 'dirty' ? 'Menunggu dibersihkan' : room.status === 'clean' ? 'Dirilis Tata Graha' : room.status === 'ooo' ? 'Diblokir teknik' : 'Layanan kamar menginap'}<small>Lantai ${room.floor} · ${room.roomType}</small></div></div>
         </div>
         ${room.status === 'ooo' ? `<div class="notice danger"><i data-lucide="wrench"></i><div>Dalam perbaikan: <strong style="font-weight:600">${room.reason}</strong>. Tiket teknik tertaut dan kamar diblokir dari penjualan.</div></div>` : ''}
@@ -2715,8 +4193,9 @@
         ${room.status === 'occupied' ? `<div class="notice info"><i data-lucide="concierge-bell"></i><div>Kamar terisi. Periksa folio atau buka menginap tamu untuk permintaan layanan.</div></div>` : ''}
       </div>
       <div class="modal-foot">
-        <button class="btn btn-ghost" type="button" data-action="toast" data-message="Alur tiket pemeliharaan dibuka di versi lengkap."><i data-lucide="wrench"></i>Laporkan kendala</button>
-        ${room.status === 'dirty' ? `<button class="btn btn-primary" type="button" data-action="complete-room-clean" data-room="${room.number}"><i data-lucide="check"></i>Tandai bersih</button>` : room.status === 'ooo' ? `<button class="btn btn-primary" type="button" data-action="complete-room-clean" data-room="${room.number}"><i data-lucide="check"></i>Rilis kamar</button>` : `<button class="btn btn-primary" type="button" data-action="toast" data-message="Folio kamar ${room.number} dibuka di pratinjau."><i data-lucide="receipt-text"></i>Buka folio</button>`}
+        <button class="btn btn-ghost" type="button" data-action="open-room-block" data-room-id="${room.id}" data-room-number="${escapeHtml(room.number)}"><i data-lucide="lock"></i>Blokir tanggal</button>
+        <button class="btn btn-ghost" type="button" data-action="open-maintenance" data-room-id="${room.id}" data-room-number="${escapeHtml(room.number)}"><i data-lucide="wrench"></i>Laporkan kendala</button>
+        ${room.status === 'dirty' ? `<button class="btn btn-primary" type="button" data-action="complete-room-clean" data-room="${room.number}"><i data-lucide="check"></i>Tandai bersih</button>` : room.status === 'ooo' ? `<button class="btn btn-primary" type="button" data-action="complete-room-clean" data-room="${room.number}"><i data-lucide="check"></i>Rilis kamar</button>` : stay ? `<button class="btn btn-primary" type="button" data-action="open-folio" data-id="${stay.id}"><i data-lucide="receipt-text"></i>Buka folio</button>` : ''}
       </div>`;
   }
 
@@ -2756,9 +4235,11 @@
         </div>
         <div class="field"><label for="nr-notes">Catatan untuk tim</label><textarea id="nr-notes" placeholder="Preferensi, perayaan, waktu kedatangan, atau instruksi tagihan…"></textarea></div>
         <div class="notice info"><i data-lucide="info"></i><div>Tarif termasuk pajak dan layanan. Aturan deposit dan pembatalan mengikuti rencana tarif yang dipilih.</div></div>
+        <div id="nr-quote-result" style="margin-top:12px"></div>
       </div>
       <div class="modal-foot">
         <button class="btn btn-ghost" type="button" data-action="close-overlay">Batal</button>
+        <button class="btn btn-ghost" type="button" data-action="quote-reservation"><i data-lucide="calculator"></i>Cek tarif</button>
         <button class="btn btn-primary" type="button" data-action="submit-reservation"><i data-lucide="calendar-plus"></i>Buat reservasi</button>
       </div>`;
   }
@@ -2813,18 +4294,14 @@
      Overlay: popovers, launcher, command palette
      ------------------------------------------------------------------------ */
   function notificationsPopover() {
-    const items = [
-      { icon: 'star', title: 'Kedatangan VIP pukul 15:00', sub: 'Fatima Al-Zahra · Pool Villa 505 · Anggota Reserve', time: '5 mnt' },
-      { icon: 'triangle-alert', title: 'SLA berisiko · AC tidak dingin', sub: 'Kamar 402 · sisa 18 menit untuk batas respons', time: '8 mnt' },
-      { icon: 'badge-check', title: 'Pembayaran diterima · Rp 146,2 jt', sub: 'Booking.com B.V. · INV/2026/1891 tercocokkan', time: '22 mnt' },
-      { icon: 'package', title: 'Handuk mandi di bawah target', sub: '320 dari 500 buah tersedia · gudang lantai tata graha', time: '41 mnt' }
-    ];
+    const items = BOOT.notifications || [];
+    const unread = BOOT.unreadNotifications || 0;
     return `<div class="popover" role="dialog" aria-label="Notifikasi">
-      <div class="popover-head"><strong>Notifikasi</strong><span class="chip high no-dot">4 baru</span></div>
+      <div class="popover-head"><strong>Notifikasi</strong><span class="chip high no-dot">${unread} baru</span></div>
       <div class="popover-list">
-        ${items.map(i => `<button class="popover-item" type="button" data-action="toast" data-message="${escapeHtml(i.title)}"><span class="icon-wrap"><i data-lucide="${i.icon}"></i></span><span class="meta"><span class="title">${i.title}</span><span class="sub">${i.sub}</span></span><span class="time">${i.time}</span></button>`).join('')}
+        ${items.length ? items.map(i => `<button class="popover-item" type="button" data-action="open-notification" data-route="${escapeHtml(i.route || 'command')}"><span class="icon-wrap"><i data-lucide="${escapeHtml(i.icon || 'bell')}"></i></span><span class="meta"><span class="title">${escapeHtml(i.title || '')}</span><span class="sub">${escapeHtml(i.sub || '')}</span></span><span class="time">${escapeHtml(i.time || '')}</span></button>`).join('') : '<div class="popover-empty" style="padding:14px;color:var(--muted);font-size:12px">Tidak ada notifikasi baru.</div>'}
       </div>
-      <div class="popover-foot"><button class="btn btn-quiet btn-sm" type="button" data-action="toast" data-message="Semua notifikasi ditandai sudah dibaca.">Tandai semua sudah dibaca</button></div>
+      <div class="popover-foot"><button class="btn btn-quiet btn-sm" type="button" data-action="mark-notifications-read">Tandai semua sudah dibaca</button></div>
     </div>`;
   }
 
@@ -2832,10 +4309,10 @@
     const actions = [];
     if (canAccessRoute('reservations')) actions.push('<button type="button" data-action="new-reservation"><i data-lucide="calendar-plus"></i>Reservasi</button>');
     if (canAccessRoute('helpdesk')) actions.push('<button type="button" data-action="new-ticket"><i data-lucide="headphones"></i>Tiket Pusat Bantuan</button>');
-    if (canAccessRoute('finance')) actions.push('<button type="button" data-action="toast" data-message="Draf faktur dibuat — lanjutkan di Akuntansi."><i data-lucide="file-plus"></i>Faktur</button>');
-    if (canAccessRoute('inventory')) actions.push('<button type="button" data-action="toast" data-message="Draf permintaan pembelian dibuat."><i data-lucide="shopping-cart"></i>Pesanan pembelian</button>');
-    if (canAccessRoute('loyalty')) actions.push('<button type="button" data-action="toast" data-message="Formulir pendaftaran anggota dibuka."><i data-lucide="user-plus"></i>Anggota loyalitas</button>');
-    if (canAccessRoute('people')) actions.push('<div class="sep"></div><button type="button" data-action="toast" data-message="Formulir data karyawan dibuka di Odoo HR."><i data-lucide="users-round"></i>Karyawan</button>');
+    if (canAccessRoute('finance')) actions.push('<button type="button" data-action="new-invoice"><i data-lucide="file-plus"></i>Faktur</button>');
+    if (canAccessRoute('inventory')) actions.push('<button type="button" data-action="new-purchase-order"><i data-lucide="shopping-cart"></i>Pesanan pembelian</button>');
+    if (canAccessRoute('loyalty')) actions.push('<button type="button" data-action="open-loyalty-member"><i data-lucide="user-plus"></i>Anggota loyalitas</button>');
+    if (canAccessRoute('people')) actions.push('<div class="sep"></div><button type="button" data-action="new-employee"><i data-lucide="users-round"></i>Karyawan</button>');
     return `<div class="popover" role="menu" aria-label="Buat baru">
       <div class="popover-head"><strong>Buat baru</strong><span class="tiny muted">Aksi cepat</span></div>
       <div class="popover-menu">
@@ -2855,13 +4332,13 @@
         <span class="chip purple no-dot">${escapeHtml(roleLabel)}</span>
       </div>
       <div class="popover-menu">
-        <button type="button" data-action="toast" data-message="Preferensi profil dibuka."><i data-lucide="user-round"></i>Profil saya</button>
-        <button type="button" data-action="toast" data-message="Preferensi notifikasi dibuka."><i data-lucide="bell"></i>Preferensi notifikasi</button>
-        <button type="button" data-action="toast" data-message="Pengalih properti tersedia untuk grup multi-properti."><i data-lucide="building-2"></i>Ganti properti</button>
-        <button type="button" data-action="toast" data-message="Pintasan keyboard: ⌘K cari, Esc tutup, N baru."><i data-lucide="keyboard"></i>Pintasan keyboard</button>
+        <button type="button" data-action="open-profile"><i data-lucide="user-round"></i>Profil saya</button>
+        <button type="button" data-action="open-notification-prefs"><i data-lucide="bell"></i>Preferensi notifikasi</button>
+        <button type="button" data-action="open-properties"><i data-lucide="building-2"></i>Ganti properti</button>
+        <button type="button" data-action="open-shortcuts"><i data-lucide="keyboard"></i>Pintasan keyboard</button>
         <div class="sep"></div>
         <button type="button" data-action="about"><i data-lucide="info"></i>Tentang M-AI HMS</button>
-        <button type="button" data-action="toast" data-message="Pusat bantuan dibuka."><i data-lucide="circle-help"></i>Pusat bantuan</button>
+        <button type="button" data-action="open-help"><i data-lucide="circle-help"></i>Pusat bantuan</button>
         <button type="button" data-action="sign-out"><i data-lucide="log-out"></i>Keluar</button>
       </div>
     </div>`;
@@ -2982,8 +4459,74 @@
       const m = state.modal;
       const r = m.id ? RESERVATIONS.find(x => x.id === m.id) : null;
       const room = m.number ? ROOMS.find(x => x.number === m.number) : null;
+      const financePayment = m.type === 'finance-payment'
+        ? (m.kind === 'invoice' ? INVOICES.find(x => x.moveId === m.moveId) : BILLS.find(x => x.moveId === m.moveId))
+        : null;
       const content = m.type === 'checkin' && r ? checkinModal(r)
         : m.type === 'checkout' && r ? checkoutModal(r)
+        : m.type === 'payment' && r ? paymentModal(r)
+        : m.type === 'new-invoice' ? newInvoiceModal()
+        : m.type === 'new-bill' ? newBillModal()
+        : m.type === 'stock-opname' ? stockOpnameModal()
+        : m.type === 'close-checklist' ? closeChecklistModal()
+        : m.type === 'payment-proposal' ? paymentProposalModal()
+        : m.type === 'finance-journal' ? financeJournalModal(m.data)
+        : m.type === 'new-purchase' ? newPurchaseOrderModal()
+        : m.type === 'stock-ledger' ? stockLedgerModal(m.data)
+        : m.type === 'hr-attendance' ? hrAttendanceModal(m.data)
+        : m.type === 'hr-leaves' ? hrLeaveCalendarModal(m.data)
+        : m.type === 'new-employee' ? newEmployeeModal()
+        : m.type === 'refund' ? refundModal(RESERVATIONS.find(x => x.id === m.id))
+        : m.type === 'folio-charge' ? folioChargeModal(RESERVATIONS.find(x => x.id === m.id))
+        : m.type === 'finance-forecast' ? financeForecastModal()
+        : m.type === 'ticket-quick-replies' ? ticketQuickRepliesModal()
+        : m.type === 'ticket-sla' ? ticketSlaModal()
+        : m.type === 'ticket-csat' ? ticketCsatModal(TICKETS.find(x => x.numericId === m.ticketId) || TICKETS[0])
+        : m.type === 'loyalty-member' ? loyaltyMemberModal()
+        : m.type === 'loyalty-ledger' ? loyaltyLedgerModal(m.data)
+        : m.type === 'loyalty-campaign' ? loyaltyCampaignModal()
+        : m.type === 'loyalty-vouchers' ? loyaltyVouchersModal(m.data)
+        : m.type === 'loyalty-voucher-create' ? loyaltyVoucherCreateModal()
+        : m.type === 'booking-rate-plans' ? bookingRatePlansModal(m.data)
+        : m.type === 'booking-rate-plan-create' ? bookingRatePlanCreateModal()
+        : m.type === 'booking-calendar' ? bookingCalendarModal(m.data)
+        : m.type === 'booking-daily' ? bookingDailyModal(m.data)
+        : m.type === 'spa-appointments' ? spaAppointmentsModal(m.data)
+        : m.type === 'spa-booking' ? spaBookingModal(m.data)
+        : m.type === 'bank-feed' ? bankFeedModal()
+        : m.type === 'contact-detail' ? contactDetailModal(m.data)
+        : m.type === 'product-detail' ? productDetailModal(m.data)
+        : m.type === 'report-schedule' ? reportScheduleModal()
+        : m.type === 'consolidated-report' ? consolidatedReportModal(m.data)
+        : m.type === 'report-comment' ? reportCommentModal()
+        : m.type === 'report-filter' ? reportFilterModal()
+        : m.type === 'report-detail' ? reportDetailModal(m.name)
+        : m.type === 'properties' ? propertiesModal(m.data)
+        : m.type === 'reservation-groups' ? reservationGroupsModal(m.data)
+        : m.type === 'reservation-group' ? reservationGroupAssignModal(m.data)
+        : m.type === 'guest-message' ? guestMessageModal(RESERVATIONS.find(x => x.id === m.id))
+        : m.type === 'night-audit' ? nightAuditModal(m.data)
+        : m.type === 'room-block' ? roomBlockModal()
+        : m.type === 'hr-roster' ? hrRosterModal(m.data)
+        : m.type === 'hr-payroll' ? hrPayrollModal(m.data)
+        : m.type === 'modify-dates' ? modifyDatesModal(RESERVATIONS.find(x => x.id === m.id))
+        : m.type === 'move-room' ? moveRoomModal(RESERVATIONS.find(x => x.id === m.id))
+        : m.type === 'prearrival' ? prearrivalModal(RESERVATIONS.find(x => x.id === m.id))
+        : m.type === 'profile' ? profileModal()
+        : m.type === 'notification-prefs' ? notificationPrefsModal()
+        : m.type === 'shortcuts' ? shortcutsModal()
+        : m.type === 'help' ? helpModal()
+        : m.type === 'hr-jobs' ? hrJobListModal(m.data)
+        : m.type === 'new-job' ? newJobModal()
+        : m.type === 'hr-applicants' ? hrApplicantPipelineModal(m.data)
+        : m.type === 'new-applicant' ? newApplicantModal()
+        : m.type === 'hk-assign' ? hkAssignModal()
+        : m.type === 'hk-list' ? hkTaskListModal()
+        : m.type === 'hk-inspect' ? hkInspectModal()
+        : m.type === 'hk-linen' ? hkLinenModal()
+        : m.type === 'maintenance' ? maintenanceTicketModal()
+        : m.type === 'finance-payment' && financePayment ? financePaymentModal(financePayment, m.kind)
+        : m.type === 'folio' && r ? folioModal(r, m.data)
         : m.type === 'room' && room ? roomModal(room)
         : m.type === 'new' ? newReservationModal()
         : m.type === 'new-ticket' ? newTicketModal()
@@ -3039,13 +4582,14 @@
     const t = TICKETS.find(x => x.id === state.selectedTicket);
     if (!t) return;
     if (!t.numericId) { reportActionError(new Error('Tiket belum memiliki ID Odoo.')); return; }
-    maiAction(`/mai-hms/api/tickets/${t.numericId}/messages`, { message: text })
+    const internal = !!state.ticketInternal;
+    maiAction(`/mai-hms/api/tickets/${t.numericId}/messages`, { message: text, internal })
       .then(() => {
-        t.messages.push({ from: 'agent', text, time: 'sekarang', mine: true });
-        if (t.status === 'waiting') t.status = 'open';
+        t.messages.push({ from: 'agent', text, time: 'sekarang', mine: true, internal });
+        if (!internal && t.status === 'waiting') t.status = 'open';
         refreshView();
         createIcons();
-        toast('Balasan dikirim ke ' + t.guest + '.', 'success');
+        toast(internal ? 'Catatan internal disimpan.' : 'Balasan dikirim ke ' + t.guest + '.', 'success');
       })
       .catch(reportActionError);
   }
@@ -3112,7 +4656,8 @@
         openModal({ type: 'new-ticket' });
         return;
       case 'download-brief':
-        toast('Ringkasan harian diunduh — 18 Des 2026.pdf', 'success');
+        window.location.href = '/mai-hms/api/dashboard/brief.pdf';
+        toast('Ringkasan harian diunduh sebagai PDF.', 'success');
         return;
       case 'res-filter':
         state.resFilter = el.dataset.filter;
@@ -3130,7 +4675,8 @@
         if (id) openDrawer('reservation', id);
         return;
       case 'export-reservations':
-        toast('Ekspor reservasi masuk antrean — 24 baris, CSV.', 'success');
+        window.location.href = '/mai-hms/api/reservations/export';
+        toast('Ekspor reservasi diunduh sebagai CSV.', 'success');
         return;
       case 'advanced-filters':
         toast('Filter lanjutan dibuka di tampilan daftar lengkap.', 'info');
@@ -3146,6 +4692,846 @@
       case 'checkin': {
         const r = RESERVATIONS.find(x => x.id === id);
         if (r) openModal({ type: 'checkin', id: r.id, room: r.room });
+        return;
+      }
+      case 'new-invoice':
+        openModal({ type: 'new-invoice' });
+        return;
+      case 'new-bill':
+        openModal({ type: 'new-bill' });
+        return;
+      case 'open-finance-payment': {
+        const moveId = Number(el.dataset.moveId) || null;
+        if (moveId) openModal({ type: 'finance-payment', kind: el.dataset.kind || 'invoice', moveId });
+        return;
+      }
+      case 'create-finance-payment': {
+        if (!state.modal || state.modal.type !== 'finance-payment') return;
+        const kind = state.modal.kind || 'invoice';
+        const item = (kind === 'invoice' ? INVOICES : BILLS).find(x => x.moveId === state.modal.moveId);
+        if (!item) return;
+        const amount = Number(document.getElementById('fp-amount')?.value);
+        const methodId = Number(document.getElementById('fp-method')?.value) || null;
+        if (!Number.isFinite(amount) || amount <= 0) { reportActionError(new Error('Nominal pembayaran harus lebih dari nol.')); return; }
+        if (amount > (item.residual || 0) + 0.005) { reportActionError(new Error('Nominal melebihi sisa dokumen.')); return; }
+        if (!methodId) { reportActionError(new Error('Metode pembayaran belum tersedia.')); return; }
+        maiAction(`/mai-hms/api/finance/moves/${item.moveId}/payments`, {
+          amount,
+          payment_method_line_id: methodId,
+        }).then(result => {
+          closeOverlays();
+          reloadWithToast(`Pembayaran ${rupiah(amount)} dicatat — sisa ${rupiah(result.amount_residual)}.`, 'success');
+        }).catch(reportActionError);
+        return;
+      }
+      case 'new-purchase-order':
+        openModal({ type: 'new-purchase' });
+        return;
+      case 'create-purchase-order': {
+        if (!state.modal || state.modal.type !== 'new-purchase') return;
+        const vendorId = Number(document.getElementById('po-vendor')?.value) || null;
+        const itemId = Number(document.getElementById('po-item')?.value) || null;
+        const quantity = Number(document.getElementById('po-qty')?.value);
+        const price = Number(document.getElementById('po-price')?.value);
+        if (!vendorId) { reportActionError(new Error('Pilih pemasok terlebih dahulu.')); return; }
+        if (!itemId) { reportActionError(new Error('Pilih item terlebih dahulu.')); return; }
+        if (!Number.isFinite(quantity) || quantity <= 0) { reportActionError(new Error('Jumlah PO harus lebih dari nol.')); return; }
+        if (!Number.isFinite(price) || price < 0) { reportActionError(new Error('Harga satuan tidak valid.')); return; }
+        maiAction('/mai-hms/api/inventory/purchase-orders', {
+          vendor_id: vendorId,
+          item_id: itemId,
+          quantity,
+          unit_price: price,
+          date_planned: document.getElementById('po-date')?.value || null,
+        }).then(order => {
+          closeOverlays();
+          reloadWithToast(`PO ${order.name} dikonfirmasi${order.picking_count ? ' — ' + order.picking_count + ' penerimaan dibuat.' : '.'}`, 'success');
+        }).catch(reportActionError);
+        return;
+      }
+      case 'open-night-audit':
+        maiAction('/mai-hms/api/finance/night-audit', {})
+          .then(data => openModal({ type: 'night-audit', data }))
+          .catch(reportActionError);
+        return;
+      case 'close-night-audit':
+        maiAction('/mai-hms/api/finance/night-audit/close', {})
+          .then(() => {
+            closeOverlays();
+            reloadWithToast('Audit malam ditutup.', 'success');
+          })
+          .catch(reportActionError);
+        return;
+      case 'reopen-night-audit': {
+        const reason = (document.getElementById('na-reason')?.value || '').trim();
+        if (!reason) { reportActionError(new Error('Alasan membuka kembali audit wajib diisi.')); return; }
+        maiAction('/mai-hms/api/finance/night-audit/reopen', { reason })
+          .then(() => {
+            closeOverlays();
+            reloadWithToast('Audit malam dibuka kembali.', 'success');
+          })
+          .catch(reportActionError);
+        return;
+      }
+      case 'open-spa-appointments':
+        maiAction('/mai-hms/api/spa/appointments', {})
+          .then(data => openModal({ type: 'spa-appointments', data }))
+          .catch(reportActionError);
+        return;
+      case 'open-spa-booking':
+        maiAction('/mai-hms/api/spa/options', {})
+          .then(data => openModal({ type: 'spa-booking', data }))
+          .catch(reportActionError);
+        return;
+      case 'submit-spa-booking': {
+        const memberId = Number(document.getElementById('spa-member')?.value) || null;
+        const productId = Number(document.getElementById('spa-service')?.value) || null;
+        const therapistId = Number(document.getElementById('spa-therapist')?.value) || null;
+        const start = document.getElementById('spa-start')?.value || '';
+        const duration = Number(document.getElementById('spa-duration')?.value || 60);
+        const notes = (document.getElementById('spa-notes')?.value || '').trim();
+        if (!memberId || !productId || !start) { reportActionError(new Error('Anggota, layanan, dan waktu mulai wajib diisi.')); return; }
+        maiAction('/mai-hms/api/spa/appointments/create', {
+          member_id: memberId, product_id: productId, therapist_id: therapistId,
+          start, duration_minutes: duration, notes,
+        })
+          .then(result => {
+            closeOverlays();
+            reloadWithToast(`Appointment spa ${result.name} dibuat.`, 'success');
+          })
+          .catch(reportActionError);
+        return;
+      }
+      case 'open-booking-rate-plans':
+        maiAction('/mai-hms/api/booking/rate-plans', {})
+          .then(data => openModal({ type: 'booking-rate-plans', data }))
+          .catch(reportActionError);
+        return;
+      case 'open-booking-rate-plan-create':
+        openModal({ type: 'booking-rate-plan-create' });
+        return;
+      case 'submit-booking-rate-plan': {
+        const name = (document.getElementById('brp-name')?.value || '').trim();
+        const code = (document.getElementById('brp-code')?.value || '').trim();
+        const discount = Number(document.getElementById('brp-discount')?.value || 0);
+        const roomTypeId = Number(document.getElementById('brp-room')?.value) || null;
+        if (!name || !code) { reportActionError(new Error('Nama dan kode rencana tarif wajib diisi.')); return; }
+        maiAction('/mai-hms/api/booking/rate-plans/create', {
+          name, code, discount, room_type_id: roomTypeId,
+        })
+          .then(result => {
+            closeOverlays();
+            reloadWithToast(`Rencana tarif ${result.name} dibuat.`, 'success');
+          })
+          .catch(reportActionError);
+        return;
+      }
+      case 'open-booking-calendar':
+        maiAction('/mai-hms/api/booking/calendar', {})
+          .then(data => openModal({ type: 'booking-calendar', data }))
+          .catch(reportActionError);
+        return;
+      case 'open-booking-daily':
+        maiAction('/mai-hms/api/booking/daily', {})
+          .then(data => openModal({ type: 'booking-daily', data }))
+          .catch(reportActionError);
+        return;
+      case 'open-loyalty-campaign':
+        openModal({ type: 'loyalty-campaign' });
+        return;
+      case 'submit-loyalty-campaign': {
+        const name = (document.getElementById('lc-name')?.value || '').trim();
+        const description = (document.getElementById('lc-desc')?.value || '').trim();
+        const icon = document.getElementById('lc-icon')?.value || 'gift';
+        if (!name) { reportActionError(new Error('Nama kampanye wajib diisi.')); return; }
+        maiAction('/mai-hms/api/loyalty/campaigns', { name, description, icon })
+          .then(result => {
+            closeOverlays();
+            reloadWithToast(`Kampanye ${result.name} dibuat.`, 'success');
+          })
+          .catch(reportActionError);
+        return;
+      }
+      case 'open-loyalty-vouchers':
+        maiAction('/mai-hms/api/loyalty/vouchers', {})
+          .then(data => openModal({ type: 'loyalty-vouchers', data }))
+          .catch(reportActionError);
+        return;
+      case 'open-loyalty-voucher-create':
+        openModal({ type: 'loyalty-voucher-create' });
+        return;
+      case 'submit-loyalty-voucher-create': {
+        const name = (document.getElementById('lvc-name')?.value || '').trim();
+        const code = (document.getElementById('lvc-code')?.value || '').trim();
+        const campaignId = Number(document.getElementById('lvc-campaign')?.value) || null;
+        const discount = Number(document.getElementById('lvc-discount')?.value || 0);
+        const maxUses = Number(document.getElementById('lvc-max')?.value || 0);
+        const dateFrom = document.getElementById('lvc-from')?.value || null;
+        const dateTo = document.getElementById('lvc-to')?.value || null;
+        if (!name || !code) { reportActionError(new Error('Nama dan kode voucher wajib diisi.')); return; }
+        maiAction('/mai-hms/api/loyalty/vouchers/create', {
+          name, code, campaign_id: campaignId, discount_amount: discount, max_uses: maxUses,
+          date_from: dateFrom, date_to: dateTo,
+        })
+          .then(result => {
+            closeOverlays();
+            reloadWithToast(`Voucher ${result.code} dibuat.`, 'success');
+          })
+          .catch(reportActionError);
+        return;
+      }
+      case 'redeem-loyalty-voucher': {
+        const code = (document.getElementById('lv-code')?.value || '').trim();
+        const memberId = Number(document.getElementById('lv-member')?.value) || null;
+        if (!code) { reportActionError(new Error('Kode voucher wajib diisi.')); return; }
+        if (!memberId) { reportActionError(new Error('Pilih anggota terlebih dahulu.')); return; }
+        maiAction('/mai-hms/api/loyalty/vouchers/redeem', { code, member_id: memberId })
+          .then(result => {
+            closeOverlays();
+            reloadWithToast(`Voucher ${result.voucher} diklaim ${result.member}.`, 'success');
+          })
+          .catch(reportActionError);
+        return;
+      }
+      case 'open-loyalty-member':
+        openModal({ type: 'loyalty-member' });
+        return;
+      case 'submit-loyalty-member': {
+        const name = (document.getElementById('lm-name')?.value || '').trim();
+        const email = (document.getElementById('lm-email')?.value || '').trim();
+        const phone = (document.getElementById('lm-phone')?.value || '').trim();
+        const tierId = Number(document.getElementById('lm-tier')?.value) || null;
+        if (!name) { reportActionError(new Error('Nama anggota wajib diisi.')); return; }
+        maiAction('/mai-hms/api/loyalty/members', { name, email, phone, tier_id: tierId })
+          .then(result => {
+            closeOverlays();
+            reloadWithToast(`${result.name} terdaftar sebagai ${result.membershipNo}.`, 'success');
+          })
+          .catch(reportActionError);
+        return;
+      }
+      case 'loyalty-sort':
+        state.loyaltySort = el.dataset.sort || 'value';
+        refreshView();
+        return;
+      case 'open-loyalty-ledger':
+        maiAction('/mai-hms/api/loyalty/ledger', {})
+          .then(data => openModal({ type: 'loyalty-ledger', data }))
+          .catch(reportActionError);
+        return;
+      case 'open-finance-forecast':
+        openModal({ type: 'finance-forecast' });
+        return;
+      case 'open-finance-journal':
+        maiAction('/mai-hms/api/finance/journal', {})
+          .then(data => openModal({ type: 'finance-journal', data }))
+          .catch(reportActionError);
+        return;
+      case 'export-efaktur':
+        window.location.href = '/mai-hms/api/finance/efaktur/export';
+        return;
+      case 'export-finance':
+        window.location.href = '/mai-hms/api/finance/export.xlsx';
+        toast('Paket keuangan diunduh sebagai Excel.', 'success');
+        return;
+      case 'finance-overdue-toggle':
+        state.financeOverdue = el.dataset.overdue === '1';
+        refreshView();
+        return;
+      case 'start-dunning':
+        maiAction('/mai-hms/api/finance/dunning', {})
+          .then(result => toast(`Aktivitas penagihan dibuat untuk ${result.created} dari ${result.total} faktur lewat jatuh tempo.`, 'success'))
+          .catch(reportActionError);
+        return;
+      case 'open-close-checklist':
+        openModal({ type: 'close-checklist' });
+        return;
+      case 'open-payment-proposal':
+        openModal({ type: 'payment-proposal' });
+        return;
+      case 'bill-purchase-order': {
+        const orderId = Number(el.dataset.orderId) || null;
+        if (!orderId) { reportActionError(new Error('PO tidak ditemukan.')); return; }
+        maiAction(`/mai-hms/api/inventory/purchase-orders/${orderId}/bill`, {})
+          .then(result => {
+            const bill = (result.bills || [])[0];
+            const matchText = result.matched ? 'cocok tiga arah' : 'perlu dicek';
+            reloadWithToast(`Tagihan ${bill ? bill.name : ''} dibuat — ${matchText}.`, 'success');
+          })
+          .catch(reportActionError);
+        return;
+      }
+      case 'receive-purchase-order': {
+        const orderId = Number(el.dataset.orderId) || null;
+        if (!orderId) { reportActionError(new Error('PO tidak ditemukan.')); return; }
+        maiAction(`/mai-hms/api/inventory/purchase-orders/${orderId}/receive`, {})
+          .then(result => {
+            reloadWithToast(`Penerimaan ${result.name} divalidasi (${(result.pickings || []).length} picking).`, 'success');
+          })
+          .catch(reportActionError);
+        return;
+      }
+      case 'open-hk-linen':
+        openModal({ type: 'hk-linen' });
+        return;
+      case 'save-hk-linen': {
+        const lines = (BOOT.hkLinen || []).filter(item => item.itemId).map(item => ({
+          item_id: item.itemId,
+          quantity: Number(document.getElementById(`hk-linen-${item.itemId}`)?.value || 0),
+        })).filter(row => Number.isFinite(row.quantity) && row.quantity > 0);
+        if (!lines.length) { reportActionError(new Error('Isi jumlah pemakaian lebih dari nol.')); return; }
+        maiAction('/mai-hms/api/housekeeping/linen/consume', { lines })
+          .then(result => {
+            closeOverlays();
+            reloadWithToast(`${(result.consumed || []).length} item pemakaian tata graha dicatat.`, 'success');
+          })
+          .catch(reportActionError);
+        return;
+      }
+      case 'open-hk-inspect':
+        openModal({ type: 'hk-inspect' });
+        return;
+      case 'save-hk-inspect': {
+        const roomId = Number(document.getElementById('hk-inspect-room')?.value) || null;
+        const inspectorId = Number(document.getElementById('hk-inspect-staff')?.value) || null;
+        const result = document.getElementById('hk-inspect-result')?.value || 'pass';
+        const duration = Number(document.getElementById('hk-inspect-duration')?.value || 8);
+        if (!roomId) { reportActionError(new Error('Pilih kamar terlebih dahulu.')); return; }
+        maiAction('/mai-hms/api/housekeeping/inspections', { room_id: roomId, inspector_id: inspectorId, result, duration })
+          .then(() => {
+            closeOverlays();
+            reloadWithToast('Inspeksi tata graha disimpan.', 'success');
+          })
+          .catch(reportActionError);
+        return;
+      }
+      case 'open-maintenance': {
+        openModal({ type: 'maintenance', roomId: el.dataset.roomId, roomNumber: el.dataset.roomNumber || '' });
+        return;
+      }
+      case 'submit-maintenance': {
+        const roomId = Number(document.getElementById('mt-room-id')?.value) || null;
+        const title = (document.getElementById('mt-title')?.value || '').trim();
+        const description = (document.getElementById('mt-desc')?.value || '').trim();
+        if (!title) { reportActionError(new Error('Subjek kendala wajib diisi.')); return; }
+        const category = TICKET_CATEGORIES.find(item => item.code === 'maintenance') || TICKET_CATEGORIES[0] || {};
+        const priority = TICKET_PRIORITIES.find(item => item.code === 'high') || TICKET_PRIORITIES[0] || {};
+        maiAction('/mai-hms/api/tickets', {
+          guest_name: 'Tim Operasional',
+          room_id: roomId,
+          category_id: category.id || null,
+          priority_id: priority.id || null,
+          title,
+          description,
+        }).then(ticket => {
+          closeOverlays();
+          reloadWithToast(`Tiket pemeliharaan ${ticket.name} dibuat.`, 'success');
+        }).catch(reportActionError);
+        return;
+      }
+      case 'open-hk-assign':
+        openModal({ type: 'hk-assign' });
+        return;
+      case 'save-hk-assign': {
+        const assignments = HK_TASKS.map(task => {
+          const select = document.getElementById(`hk-assign-${task.id}`);
+          return { task_id: task.id, staff_id: select && select.value ? Number(select.value) : null };
+        });
+        maiAction('/mai-hms/api/housekeeping-tasks/assign', { assignments })
+          .then(result => {
+            closeOverlays();
+            reloadWithToast(`${result.updated} penugasan tata graha disimpan.`, 'success');
+          })
+          .catch(reportActionError);
+        return;
+      }
+      case 'open-hk-list':
+        openModal({ type: 'hk-list' });
+        return;
+      case 'print-hk-worksheet':
+        window.location.href = '/mai-hms/api/housekeeping/worksheet.pdf';
+        toast('Lembar kerja tata graha diunduh sebagai PDF.', 'success');
+        return;
+      case 'open-hr-jobs':
+        maiAction('/mai-hms/api/hr/jobs/list', {})
+          .then(data => openModal({ type: 'hr-jobs', data }))
+          .catch(reportActionError);
+        return;
+      case 'new-job':
+        openModal({ type: 'new-job' });
+        return;
+      case 'create-job': {
+        const role = (document.getElementById('job-role')?.value || '').trim();
+        const department = document.getElementById('job-dept')?.value || '';
+        const openings = Number(document.getElementById('job-openings')?.value || 0);
+        if (!role) { reportActionError(new Error('Nama posisi wajib diisi.')); return; }
+        if (!Number.isFinite(openings) || openings < 1) { reportActionError(new Error('Jumlah lowongan minimal 1.')); return; }
+        maiAction('/mai-hms/api/hr/jobs', { role, department, openings })
+          .then(job => {
+            closeOverlays();
+            reloadWithToast(`Lowongan ${job.name} dibuat di HR base.`, 'success');
+          })
+          .catch(reportActionError);
+        return;
+      }
+      case 'open-hr-applicants':
+        maiAction('/mai-hms/api/hr/applicants/list', {})
+          .then(data => openModal({ type: 'hr-applicants', data }))
+          .catch(reportActionError);
+        return;
+      case 'new-applicant':
+        openModal({ type: 'new-applicant' });
+        return;
+      case 'create-applicant': {
+        const name = (document.getElementById('app-name')?.value || '').trim();
+        const email = (document.getElementById('app-email')?.value || '').trim();
+        const jobId = Number(document.getElementById('app-job')?.value) || null;
+        const interviewDate = document.getElementById('app-interview')?.value || null;
+        if (!name) { reportActionError(new Error('Nama kandidat wajib diisi.')); return; }
+        if (!jobId) { reportActionError(new Error('Pilih posisi lowongan terlebih dahulu.')); return; }
+        maiAction('/mai-hms/api/hr/applicants', { name, email, job_id: jobId, interview_date: interviewDate })
+          .then(applicant => {
+            closeOverlays();
+            reloadWithToast(`Kandidat ${applicant.name} ditambahkan ke pipeline${applicant.interviewDate ? '; wawancara ' + applicant.interviewDate : ''}.`, 'success');
+          })
+          .catch(reportActionError);
+        return;
+      }
+      case 'open-notification':
+        closeOverlays();
+        navigate(el.dataset.route || 'command');
+        return;
+      case 'mark-notifications-read':
+        maiAction('/mai-hms/api/notifications/read', {})
+          .then(() => {
+            closeOverlays();
+            reloadWithToast('Semua notifikasi ditandai sudah dibaca.', 'success');
+          })
+          .catch(reportActionError);
+        return;
+      case 'open-profile':
+        openModal({ type: 'profile' });
+        return;
+      case 'save-profile': {
+        const name = (document.getElementById('profile-name')?.value || '').trim();
+        const email = (document.getElementById('profile-email')?.value || '').trim();
+        if (!name) { reportActionError(new Error('Nama profil wajib diisi.')); return; }
+        maiAction('/mai-hms/api/profile', { name, email })
+          .then(() => {
+            closeOverlays();
+            reloadWithToast('Profil disimpan.', 'success');
+          })
+          .catch(reportActionError);
+        return;
+      }
+      case 'open-notification-prefs':
+        openModal({ type: 'notification-prefs' });
+        return;
+      case 'save-notification-prefs':
+        maiAction('/mai-hms/api/profile/notifications', {
+          email: Boolean(document.getElementById('np-email')?.checked),
+          desktop: Boolean(document.getElementById('np-desktop')?.checked),
+        }).then(() => {
+          closeOverlays();
+          reloadWithToast('Preferensi notifikasi disimpan.', 'success');
+        }).catch(reportActionError);
+        return;
+      case 'open-shortcuts':
+        openModal({ type: 'shortcuts' });
+        return;
+      case 'open-help':
+        openModal({ type: 'help' });
+        return;
+      case 'open-move-room': {
+        const r = RESERVATIONS.find(x => x.id === el.dataset.id);
+        if (r) openModal({ type: 'move-room', id: r.id });
+        return;
+      }
+      case 'submit-move-room': {
+        if (!state.modal || state.modal.type !== 'move-room') return;
+        const r = RESERVATIONS.find(x => x.id === state.modal.id);
+        if (!r || !r.numericId) { reportActionError(new Error('Reservasi belum memiliki ID Odoo.')); return; }
+        const select = document.getElementById('mv-room');
+        const roomId = Number(select?.value) || null;
+        if (!roomId) { reportActionError(new Error('Pilih kamar baru terlebih dahulu.')); return; }
+        const option = select.options[select.selectedIndex];
+        const upgrade = Boolean(option && option.dataset.roomType && option.dataset.roomType !== r.roomType);
+        maiAction(`/mai-hms/api/reservations/${r.numericId}/room`, { room_id: roomId, upgrade })
+          .then(result => {
+            closeOverlays();
+            reloadWithToast(`Reservasi ${r.guest} dipindahkan ke kamar ${result.room}.`, 'success');
+          })
+          .catch(reportActionError);
+        return;
+      }
+      case 'open-prearrival': {
+        const r = RESERVATIONS.find(x => x.id === el.dataset.id);
+        if (r) openModal({ type: 'prearrival', id: r.id });
+        return;
+      }
+      case 'save-prearrival': {
+        if (!state.modal || state.modal.type !== 'prearrival') return;
+        const r = RESERVATIONS.find(x => x.id === state.modal.id);
+        if (!r || !r.numericId) { reportActionError(new Error('Reservasi belum memiliki ID Odoo.')); return; }
+        maiAction(`/mai-hms/api/reservations/${r.numericId}/prearrival`, {
+          special_requests: document.getElementById('pa-requests')?.value || '',
+          early_checkin: Boolean(document.getElementById('pa-early')?.checked),
+          quiet_room: Boolean(document.getElementById('pa-quiet')?.checked),
+        }).then(() => {
+          closeOverlays();
+          reloadWithToast('Pre-arrival reservasi disimpan.', 'success');
+        }).catch(reportActionError);
+        return;
+      }
+      case 'quote-reservation': {
+        const result = document.getElementById('nr-quote-result');
+        const roomTypeId = Number(document.getElementById('nr-type')?.value) || null;
+        const arrival = document.getElementById('nr-in')?.value || null;
+        const departure = document.getElementById('nr-out')?.value || null;
+        if (!roomTypeId || !arrival || !departure) {
+          if (result) result.innerHTML = '<div class="notice danger"><i data-lucide="triangle-alert"></i><div>Pilih tipe kamar dan tanggal terlebih dahulu.</div></div>';
+          return;
+        }
+        maiAction('/mai-hms/api/reservations/quote', { room_type_id: roomTypeId, arrival, departure })
+          .then(quote => {
+            if (result) result.innerHTML = `<div class="notice success"><i data-lucide="calculator"></i><div><strong style="font-weight:600">Estimasi ${rupiah(quote.total)}</strong> untuk ${quote.nights} malam · tarif ${rupiah(quote.base_rate)}/malam${quote.discount_amount ? ' · diskon ' + rupiah(quote.discount_amount) : ''}.</div></div>`;
+          })
+          .catch(reportActionError);
+        return;
+      }
+      case 'confirm-reservation': {
+        const r = RESERVATIONS.find(x => x.id === el.dataset.id);
+        if (!r || !r.numericId) { reportActionError(new Error('Reservasi belum memiliki ID Odoo.')); return; }
+        maiAction(`/mai-hms/api/reservations/${r.numericId}/confirm`, {})
+          .then(() => reloadWithToast(`${r.guest} dikonfirmasi.`, 'success'))
+          .catch(reportActionError);
+        return;
+      }
+      case 'cancel-reservation': {
+        const r = RESERVATIONS.find(x => x.id === el.dataset.id);
+        if (!r || !r.numericId) { reportActionError(new Error('Reservasi belum memiliki ID Odoo.')); return; }
+        maiAction(`/mai-hms/api/reservations/${r.numericId}/cancel`, {})
+          .then(() => reloadWithToast(`Reservasi ${r.guest} dibatalkan.`, 'success'))
+          .catch(reportActionError);
+        return;
+      }
+      case 'noshow-reservation': {
+        const r = RESERVATIONS.find(x => x.id === el.dataset.id);
+        if (!r || !r.numericId) { reportActionError(new Error('Reservasi belum memiliki ID Odoo.')); return; }
+        maiAction(`/mai-hms/api/reservations/${r.numericId}/noshow`, {})
+          .then(() => reloadWithToast(`Reservasi ${r.guest} ditandai no-show.`, 'success'))
+          .catch(reportActionError);
+        return;
+      }
+      case 'open-modify-dates': {
+        const r = RESERVATIONS.find(x => x.id === el.dataset.id);
+        if (r) openModal({ type: 'modify-dates', id: r.id });
+        return;
+      }
+      case 'submit-modify-dates': {
+        if (!state.modal || state.modal.type !== 'modify-dates') return;
+        const r = RESERVATIONS.find(x => x.id === state.modal.id);
+        if (!r || !r.numericId) { reportActionError(new Error('Reservasi belum memiliki ID Odoo.')); return; }
+        const arrival = document.getElementById('md-arrival')?.value || null;
+        const departure = document.getElementById('md-departure')?.value || null;
+        if (!arrival || !departure) { reportActionError(new Error('Tanggal kedatangan dan keberangkatan wajib diisi.')); return; }
+        maiAction(`/mai-hms/api/reservations/${r.numericId}/dates`, { arrival, departure })
+          .then(() => {
+            closeOverlays();
+            reloadWithToast(`Tanggal reservasi ${r.guest} diperbarui.`, 'success');
+          })
+          .catch(reportActionError);
+        return;
+      }
+      case 'open-guest-message': {
+        const r = RESERVATIONS.find(x => x.id === el.dataset.id);
+        if (r) openModal({ type: 'guest-message', id: r.id });
+        return;
+      }
+      case 'submit-guest-message': {
+        const reservationId = Number(document.getElementById('gm-reservation-id')?.value) || null;
+        const message = (document.getElementById('gm-message')?.value || '').trim();
+        if (!reservationId) { reportActionError(new Error('Reservasi tidak ditemukan.')); return; }
+        if (!message) { reportActionError(new Error('Isi pesan wajib diisi.')); return; }
+        maiAction(`/mai-hms/api/reservations/${reservationId}/message`, { message })
+          .then(result => {
+            closeOverlays();
+            reloadWithToast(`Pesan untuk ${result.email} disimpan sebagai email keluar.`, 'success');
+          })
+          .catch(reportActionError);
+        return;
+      }
+      case 'open-reservation-groups':
+        maiAction('/mai-hms/api/reservation-groups', {})
+          .then(data => openModal({ type: 'reservation-groups', data }))
+          .catch(reportActionError);
+        return;
+      case 'open-reservation-group': {
+        const r = RESERVATIONS.find(x => x.id === el.dataset.id);
+        if (!r) return;
+        maiAction('/mai-hms/api/reservation-groups', {})
+          .then(data => openModal({
+            type: 'reservation-group',
+            data: { reservationId: r.numericId, guest: r.guest, groupId: r.groupId, groups: data.groups || [] },
+          }))
+          .catch(reportActionError);
+        return;
+      }
+      case 'submit-reservation-group': {
+        const reservationId = Number(document.getElementById('rg-reservation-id')?.value) || null;
+        const groupId = Number(document.getElementById('rg-group')?.value) || 0;
+        const groupName = (document.getElementById('rg-name')?.value || '').trim();
+        if (!reservationId) { reportActionError(new Error('Reservasi tidak ditemukan.')); return; }
+        maiAction(`/mai-hms/api/reservations/${reservationId}/group`, { group_id: groupName ? 0 : groupId, group_name: groupName })
+          .then(result => {
+            closeOverlays();
+            reloadWithToast(result.groupName ? `Reservasi masuk grup ${result.groupName}.` : 'Reservasi dikeluarkan dari grup.', 'success');
+          })
+          .catch(reportActionError);
+        return;
+      }
+      case 'open-folio-charge': {
+        const r = RESERVATIONS.find(x => x.id === el.dataset.id);
+        if (r) openModal({ type: 'folio-charge', id: r.id });
+        return;
+      }
+      case 'submit-folio-charge': {
+        if (!state.modal || state.modal.type !== 'folio-charge') return;
+        const r = RESERVATIONS.find(x => x.id === state.modal.id);
+        if (!r || !r.numericId) { reportActionError(new Error('Reservasi belum memiliki ID Odoo.')); return; }
+        const productId = Number(document.getElementById('fc-product')?.value) || null;
+        const description = (document.getElementById('fc-description')?.value || '').trim();
+        const amount = Number(document.getElementById('fc-amount')?.value || 0);
+        if (!productId) { reportActionError(new Error('Pilih produk layanan terlebih dahulu.')); return; }
+        if (!Number.isFinite(amount) || amount <= 0) { reportActionError(new Error('Jumlah tagihan harus lebih dari nol.')); return; }
+        maiAction(`/mai-hms/api/reservations/${r.numericId}/folio/charges`, { product_id: productId, description, amount })
+          .then(result => {
+            closeOverlays();
+            reloadWithToast(`Tagihan ${result.description} (${rupiah(result.amount)}) diposting ke folio.`, 'success');
+          })
+          .catch(reportActionError);
+        return;
+      }
+      case 'open-room-block': {
+        openModal({ type: 'room-block', roomId: el.dataset.roomId, roomNumber: el.dataset.roomNumber || '' });
+        return;
+      }
+      case 'submit-room-block': {
+        const roomId = Number(document.getElementById('rb-room-id')?.value) || null;
+        const dateFrom = document.getElementById('rb-from')?.value || null;
+        const dateTo = document.getElementById('rb-to')?.value || null;
+        const blockType = document.getElementById('rb-type')?.value || 'block';
+        const reason = (document.getElementById('rb-reason')?.value || '').trim();
+        if (!roomId) { reportActionError(new Error('Kamar tidak ditemukan.')); return; }
+        if (!dateFrom || !dateTo) { reportActionError(new Error('Tanggal blokir wajib diisi.')); return; }
+        maiAction(`/mai-hms/api/rooms/${roomId}/blocks`, { date_from: dateFrom, date_to: dateTo, block_type: blockType, reason })
+          .then(result => {
+            closeOverlays();
+            reloadWithToast(`Kamar ${result.room} diblokir ${result.dateFrom}–${result.dateTo}.`, 'success');
+          })
+          .catch(reportActionError);
+        return;
+      }
+      case 'open-refund': {
+        const r = RESERVATIONS.find(x => x.id === el.dataset.id);
+        if (r) openModal({ type: 'refund', id: r.id });
+        return;
+      }
+      case 'submit-refund': {
+        if (!state.modal || state.modal.type !== 'refund') return;
+        const r = RESERVATIONS.find(x => x.id === state.modal.id);
+        if (!r || !r.numericId) { reportActionError(new Error('Reservasi belum memiliki ID Odoo.')); return; }
+        const amount = Number(document.getElementById('refund-amount')?.value || 0);
+        const memo = (document.getElementById('refund-memo')?.value || '').trim();
+        if (!Number.isFinite(amount) || amount <= 0) { reportActionError(new Error('Jumlah refund harus lebih dari nol.')); return; }
+        if (amount > (r.paid || 0)) { reportActionError(new Error('Jumlah refund melebihi pembayaran.')); return; }
+        maiAction(`/mai-hms/api/reservations/${r.numericId}/refund`, { amount, memo })
+          .then(result => {
+            closeOverlays();
+            reloadWithToast(`Refund ${rupiah(result.amount)} untuk ${r.guest} diproses.`, 'success');
+          })
+          .catch(reportActionError);
+        return;
+      }
+      case 'new-employee':
+        openModal({ type: 'new-employee' });
+        return;
+      case 'create-employee': {
+        const name = (document.getElementById('emp-name')?.value || '').trim();
+        const department = document.getElementById('emp-dept')?.value || '';
+        const role = (document.getElementById('emp-role')?.value || '').trim();
+        if (!name) { reportActionError(new Error('Nama karyawan wajib diisi.')); return; }
+        maiAction('/mai-hms/api/hr/employees', { name, department, role })
+          .then(employee => {
+            closeOverlays();
+            reloadWithToast(`Karyawan ${employee.name} ditambahkan ke HR base.`, 'success');
+          })
+          .catch(reportActionError);
+        return;
+      }
+      case 'open-hr-payroll':
+        maiAction('/mai-hms/api/hr/payroll', {})
+          .then(data => openModal({ type: 'hr-payroll', data }))
+          .catch(reportActionError);
+        return;
+      case 'generate-hr-payroll':
+        maiAction('/mai-hms/api/hr/payroll/generate', {})
+          .then(data => openModal({ type: 'hr-payroll', data }))
+          .catch(reportActionError);
+        return;
+      case 'confirm-hr-payroll':
+        maiAction('/mai-hms/api/hr/payroll/confirm', {})
+          .then(() => {
+            closeOverlays();
+            reloadWithToast('Batch penggajian dikonfirmasi dan jurnal base diposting.', 'success');
+          })
+          .catch(reportActionError);
+        return;
+      case 'pay-hr-payroll':
+        maiAction('/mai-hms/api/hr/payroll/pay', {})
+          .then(() => {
+            closeOverlays();
+            reloadWithToast('Pembayaran gaji base diposting.', 'success');
+          })
+          .catch(reportActionError);
+        return;
+      case 'open-hr-roster':
+        maiAction('/mai-hms/api/hr/roster', {})
+          .then(data => openModal({ type: 'hr-roster', data }))
+          .catch(reportActionError);
+        return;
+      case 'rotate-hr-roster':
+        maiAction('/mai-hms/api/hr/roster/rotate', {})
+          .then(result => {
+            closeOverlays();
+            reloadWithToast(`Roster ${result.date} dirotasi untuk ${result.rotated} karyawan.`, 'success');
+          })
+          .catch(reportActionError);
+        return;
+      case 'open-hr-attendance':
+        maiAction('/mai-hms/api/hr/attendance', {})
+          .then(data => openModal({ type: 'hr-attendance', data }))
+          .catch(reportActionError);
+        return;
+      case 'open-hr-leaves':
+        maiAction('/mai-hms/api/hr/leaves', {})
+          .then(data => openModal({ type: 'hr-leaves', data }))
+          .catch(reportActionError);
+        return;
+      case 'open-stock-ledger':
+        maiAction('/mai-hms/api/inventory/stock-ledger', {})
+          .then(data => openModal({ type: 'stock-ledger', data }))
+          .catch(reportActionError);
+        return;
+      case 'reorder-all':
+        maiAction('/mai-hms/api/inventory/reorder-all', {})
+          .then(result => {
+            const created = result.created || [];
+            if (!created.length) {
+              toast('Tidak ada item yang perlu dipesan ulang.', 'info');
+            } else {
+              reloadWithToast(`${created.length} draf PO dibuat untuk item stok rendah.`, 'success');
+            }
+          })
+          .catch(reportActionError);
+        return;
+      case 'confirm-purchase-order': {
+        const orderId = Number(el.dataset.orderId) || null;
+        if (!orderId) { reportActionError(new Error('PO tidak ditemukan.')); return; }
+        maiAction(`/mai-hms/api/inventory/purchase-orders/${orderId}/confirm`, {})
+          .then(result => reloadWithToast(`PO ${result.name} dikonfirmasi (${result.picking_count} penerimaan).`, 'success'))
+          .catch(reportActionError);
+        return;
+      }
+      case 'open-stock-opname':
+        openModal({ type: 'stock-opname' });
+        return;
+      case 'create-stock-opname': {
+        const counts = STOCK_ITEMS.map(item => {
+          const input = document.getElementById(`so-item-${item.id}`);
+          return { item_id: item.id, quantity: Number(input ? input.value : item.n) };
+        });
+        if (counts.some(row => !Number.isFinite(row.quantity) || row.quantity < 0)) {
+          reportActionError(new Error('Jumlah hitung fisik tidak valid.'));
+          return;
+        }
+        maiAction('/mai-hms/api/inventory/stock-opname', { counts })
+          .then(() => {
+            closeOverlays();
+            reloadWithToast('Stock opname disimpan; stok base diperbarui.', 'success');
+          })
+          .catch(reportActionError);
+        return;
+      }
+      case 'create-finance-invoice': {
+        const partnerId = Number(document.getElementById('fi-partner')?.value) || null;
+        const amount = Number(document.getElementById('fi-amount')?.value);
+        if (!partnerId) { reportActionError(new Error('Pilih pelanggan terlebih dahulu.')); return; }
+        if (!Number.isFinite(amount) || amount <= 0) { reportActionError(new Error('Jumlah faktur harus lebih dari nol.')); return; }
+        maiAction('/mai-hms/api/finance/invoices', {
+          partner_id: partnerId,
+          amount,
+          description: (document.getElementById('fi-desc')?.value || '').trim(),
+          invoice_date: document.getElementById('fi-date')?.value || null,
+          due_date: document.getElementById('fi-due')?.value || null,
+        }).then(inv => {
+          closeOverlays();
+          reloadWithToast(`Faktur ${inv.name} diposting — total ${rupiah(inv.amount_total)}.`, 'success');
+        }).catch(reportActionError);
+        return;
+      }
+      case 'create-finance-bill': {
+        const partnerId = Number(document.getElementById('bi-partner')?.value) || null;
+        const amount = Number(document.getElementById('bi-amount')?.value);
+        if (!partnerId) { reportActionError(new Error('Pilih pemasok terlebih dahulu.')); return; }
+        if (!Number.isFinite(amount) || amount <= 0) { reportActionError(new Error('Jumlah tagihan harus lebih dari nol.')); return; }
+        maiAction('/mai-hms/api/finance/bills', {
+          partner_id: partnerId,
+          amount,
+          description: (document.getElementById('bi-desc')?.value || '').trim(),
+          invoice_date: document.getElementById('bi-date')?.value || null,
+          due_date: document.getElementById('bi-due')?.value || null,
+        }).then(bill => {
+          closeOverlays();
+          reloadWithToast(`Tagihan ${bill.name} diposting — total ${rupiah(bill.amount_total)}.`, 'success');
+        }).catch(reportActionError);
+        return;
+      }
+      case 'create-invoice': {
+        const r = RESERVATIONS.find(x => x.id === id);
+        if (!r) return;
+        if (!r.numericId) { reportActionError(new Error('Reservasi belum memiliki ID Odoo.')); return; }
+        maiAction(`/mai-hms/api/reservations/${r.numericId}/invoice`, {})
+          .then(invoice => {
+            closeOverlays();
+            toast(`Faktur ${invoice.name} siap — total ${rupiah(invoice.amount_total)}, sisa ${rupiah(invoice.amount_residual)}.`, 'success');
+          })
+          .catch(reportActionError);
+        return;
+      }
+      case 'print-room-board':
+        window.location.href = '/mai-hms/api/frontdesk/room-board.pdf';
+        toast('Papan kamar diunduh sebagai PDF.', 'success');
+        return;
+      case 'open-ticket-stay': {
+        const reservationId = Number(el.dataset.reservationId) || null;
+        const reservation = RESERVATIONS.find(x => x.numericId === reservationId);
+        if (reservation) openDrawer('reservation', reservation.id);
+        else reportActionError(new Error('Reservasi tamu tidak ditemukan.'));
+        return;
+      }
+      case 'open-folio': {
+        const r = RESERVATIONS.find(x => x.id === id);
+        if (!r) return;
+        if (!r.numericId) { reportActionError(new Error('Reservasi belum memiliki ID Odoo.')); return; }
+        maiAction(`/mai-hms/api/reservations/${r.numericId}/folio`, {})
+          .then(data => openModal({ type: 'folio', id: r.id, data }))
+          .catch(reportActionError);
+        return;
+      }
+      case 'open-payment': {
+        const r = RESERVATIONS.find(x => x.id === id);
+        if (r) openModal({ type: 'payment', id: r.id });
         return;
       }
       case 'checkout': {
@@ -3176,15 +5562,37 @@
           .catch(reportActionError);
         return;
       }
+      case 'complete-payment': {
+        if (!state.modal || state.modal.type !== 'payment') return;
+        const r = RESERVATIONS.find(x => x.id === state.modal.id);
+        if (!r) return;
+        if (!r.numericId) { reportActionError(new Error('Reservasi belum memiliki ID Odoo.')); return; }
+        const amount = Number(document.getElementById('payment-amount')?.value);
+        const methodId = Number(document.getElementById('payment-method')?.value) || null;
+        if (!Number.isFinite(amount) || amount <= 0) { reportActionError(new Error('Nominal pembayaran harus lebih dari nol.')); return; }
+        if (amount > r.balance) { reportActionError(new Error('Nominal melebihi saldo reservasi.')); return; }
+        if (!methodId) { reportActionError(new Error('Metode pembayaran belum tersedia.')); return; }
+        const memo = (document.getElementById('payment-memo')?.value || '').trim();
+        maiAction(`/mai-hms/api/reservations/${r.numericId}/payments`, {
+          amount,
+          payment_method_line_id: methodId,
+          memo,
+        }).then(() => {
+          closeOverlays();
+          reloadWithToast(`Pembayaran ${rupiah(amount)} tercatat untuk ${r.guest}.`, 'success');
+        }).catch(reportActionError);
+        return;
+      }
       case 'complete-checkout': {
         if (!state.modal || state.modal.type !== 'checkout') return;
         const r = RESERVATIONS.find(x => x.id === state.modal.id);
         if (!r) return;
         if (!r.numericId) { reportActionError(new Error('Reservasi belum memiliki ID Odoo.')); return; }
-        maiAction(`/mai-hms/api/reservations/${r.numericId}/checkout`)
+        const methodId = Number(document.getElementById('checkout-method')?.value) || null;
+        maiAction(`/mai-hms/api/reservations/${r.numericId}/checkout`, { payment_method_line_id: methodId })
           .then(() => {
             closeOverlays();
-            reloadWithToast(`${r.guest} sudah check-out. Folio dilunasi dan kamar dilepas.`, 'success');
+            reloadWithToast(`${r.guest} sudah check-out. Pembayaran base tercatat dan kamar dilepas.`, 'success');
           })
           .catch(reportActionError);
         return;
@@ -3212,6 +5620,15 @@
         maiAction(`/mai-hms/api/housekeeping-tasks/${id}/advance`)
           .then(result => {
             reloadWithToast(`Tugas kamar ${result.room} dipindahkan ke ${result.stateLabel}.`, 'success');
+          })
+          .catch(reportActionError);
+        return;
+      }
+      case 'hk-backward': {
+        if (!id) return;
+        maiAction(`/mai-hms/api/housekeeping-tasks/${id}/backward`)
+          .then(result => {
+            reloadWithToast(`Tugas kamar ${result.room} dikembalikan ke ${result.stateLabel}.`, 'success');
           })
           .catch(reportActionError);
         return;
@@ -3303,6 +5720,16 @@
           .catch(reportActionError);
         return;
       }
+      case 'open-ticket': {
+        if (!id) return;
+        state.selectedTicket = id;
+        if (state.route === 'helpdesk') {
+          refreshView();
+        } else {
+          window.location.hash = '#/helpdesk';
+        }
+        return;
+      }
       case 'ticket': {
         state.selectedTicket = id;
         refreshView();
@@ -3348,6 +5775,55 @@
           .catch(reportActionError);
         return;
       }
+      case 'ticket-escalate':
+        if (!id) return;
+        maiAction(`/mai-hms/api/tickets/${id}/escalate`, {})
+          .then(result => reloadWithToast(result.assignee ? `Tiket dieskalasi ke ${result.assignee}.` : 'Tiket dieskalasi.', 'success'))
+          .catch(reportActionError);
+        return;
+      case 'open-ticket-sla':
+        openModal({ type: 'ticket-sla' });
+        return;
+      case 'open-ticket-quick-replies':
+        openModal({ type: 'ticket-quick-replies' });
+        return;
+      case 'apply-quick-reply': {
+        const index = Number(el.dataset.replyIndex);
+        const reply = (BOOT.ticketQuickReplies || [])[index];
+        const area = document.getElementById('ticket-reply');
+        if (reply && area) area.value = reply.text;
+        closeOverlays();
+        renderOverlays();
+        if (area) area.focus();
+        return;
+      }
+      case 'toggle-ticket-internal':
+        state.ticketInternal = !state.ticketInternal;
+        refreshView();
+        return;
+      case 'ticket-attach': {
+        const input = document.getElementById('ticket-attachment-file');
+        if (input) input.click();
+        return;
+      }
+      case 'open-ticket-csat': {
+        if (!id) return;
+        openModal({ type: 'ticket-csat', ticketId: Number(id) });
+        return;
+      }
+      case 'submit-ticket-csat': {
+        const ticketId = Number(document.getElementById('csat-ticket-id')?.value) || null;
+        const rating = Number(document.getElementById('csat-rating')?.value) || 0;
+        const comment = (document.getElementById('csat-comment')?.value || '').trim();
+        if (!ticketId) { reportActionError(new Error('Tiket tidak ditemukan.')); return; }
+        maiAction(`/mai-hms/api/tickets/${ticketId}/csat`, { rating, comment })
+          .then(() => {
+            closeOverlays();
+            reloadWithToast('Kepuasan tamu disimpan.', 'success');
+          })
+          .catch(reportActionError);
+        return;
+      }
       case 'send-reply':
         sendTicketReply();
         return;
@@ -3368,9 +5844,93 @@
         window.location.href = '/mai-hms/api/reports/export';
         toast('Paket laporan M-AI HMS diekspor sebagai CSV.', 'success');
         return;
-      case 'open-report':
-        toast('Membuka ' + (el.dataset.report || 'laporan') + '…', 'success');
+      case 'open-contact': {
+        const payload = { partner_id: el.dataset.contactId || null, name: el.dataset.contactName || '' };
+        maiAction('/mai-hms/api/contacts/detail', payload)
+          .then(data => openModal({ type: 'contact-detail', data }))
+          .catch(reportActionError);
         return;
+      }
+      case 'open-product': {
+        const payload = { product_id: el.dataset.productId || null, name: el.dataset.productName || '' };
+        maiAction('/mai-hms/api/products/detail', payload)
+          .then(data => openModal({ type: 'product-detail', data }))
+          .catch(reportActionError);
+        return;
+      }
+      case 'open-report':
+        openModal({ type: 'report-detail', name: el.dataset.report || '' });
+        return;
+      case 'open-consolidated-report':
+        maiAction('/mai-hms/api/reports/consolidated', {})
+          .then(result => openModal({ type: 'consolidated-report', data: result }))
+          .catch(reportActionError);
+        return;
+      case 'open-bank-feed':
+        openModal({ type: 'bank-feed' });
+        return;
+      case 'submit-bank-feed': {
+        const journalId = Number(document.getElementById('bank-feed-journal')?.value) || null;
+        const csvText = (document.getElementById('bank-feed-csv')?.value || '').trim();
+        if (!csvText) { reportActionError(new Error('Tempel CSV mutasi bank terlebih dahulu.')); return; }
+        maiAction('/mai-hms/api/finance/bank-feed/import', { journal_id: journalId, csv_text: csvText })
+          .then(result => {
+            closeOverlays();
+            reloadWithToast(`${result.imported} mutasi diimpor · ${result.matched} cocok.`, 'success');
+          })
+          .catch(reportActionError);
+        return;
+      }
+      case 'open-report-schedule':
+        openModal({ type: 'report-schedule' });
+        return;
+      case 'submit-report-schedule': {
+        const reportName = document.getElementById('rs-report')?.value || '';
+        const frequency = document.getElementById('rs-frequency')?.value || 'weekly';
+        const note = (document.getElementById('rs-note')?.value || '').trim();
+        if (!reportName) { reportActionError(new Error('Pilih laporan terlebih dahulu.')); return; }
+        maiAction('/mai-hms/api/reports/schedule', { report_name: reportName, frequency, note })
+          .then(result => {
+            closeOverlays();
+            reloadWithToast(`Laporan ${result.name} dijadwalkan hingga ${result.date}.`, 'success');
+          })
+          .catch(reportActionError);
+        return;
+      }
+      case 'open-report-comment':
+        openModal({ type: 'report-comment' });
+        return;
+      case 'submit-report-comment': {
+        const reportName = document.getElementById('rc-report')?.value || '';
+        const comment = (document.getElementById('rc-comment')?.value || '').trim();
+        if (!comment) { reportActionError(new Error('Komentar wajib diisi.')); return; }
+        maiAction('/mai-hms/api/reports/comment', { report_name: reportName, comment })
+          .then(result => {
+            closeOverlays();
+            reloadWithToast(`Komentar untuk ${result.name} disimpan.`, 'success');
+          })
+          .catch(reportActionError);
+        return;
+      }
+      case 'open-report-filter':
+        openModal({ type: 'report-filter' });
+        return;
+      case 'open-properties':
+        maiAction('/mai-hms/api/properties', {})
+          .then(data => openModal({ type: 'properties', data }))
+          .catch(reportActionError);
+        return;
+      case 'select-property': {
+        const propertyId = Number(el.dataset.propertyId || 0);
+        if (!propertyId) return;
+        maiAction('/mai-hms/api/properties/select', { property_id: propertyId })
+          .then(result => {
+            closeOverlays();
+            reloadWithToast(`Properti aktif: ${result.name}.`, 'success');
+          })
+          .catch(reportActionError);
+        return;
+      }
       case 'go':
         if (route) navigate(route);
         return;
@@ -3399,6 +5959,14 @@
     handleAction(el.dataset.action, el, event);
   });
 
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    const link = event.target.closest('.link-name[data-action]');
+    if (!link) return;
+    event.preventDefault();
+    link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+  });
+
   document.addEventListener('change', event => {
     const target = event.target;
     if (target.id === 'nt-guest') {
@@ -3413,6 +5981,42 @@
       if (nameWrap) nameWrap.style.display = isNew ? '' : 'none';
       if (contactWrap) contactWrap.style.display = isNew ? '' : 'none';
       if (isNew) document.getElementById('nr-guest-new')?.focus();
+    } else if (target.id === 'po-item') {
+      const item = STOCK_ITEMS.find(row => row.id === Number(target.value));
+      const price = document.getElementById('po-price');
+      if (item && price) price.value = item.unitCost || 0;
+    } else if (target.id === 'fc-product') {
+      const option = target.options[target.selectedIndex];
+      const price = document.getElementById('fc-amount');
+      const description = document.getElementById('fc-description');
+      if (option && price) price.value = option.dataset.price || 0;
+      if (option && description) description.value = option.textContent || '';
+    } else if (target.id === 'ticket-attachment-file') {
+      const file = target.files && target.files[0];
+      const ticketId = Number(target.dataset.ticketId) || null;
+      if (!file || !ticketId) return;
+      if (file.size > 10 * 1024 * 1024) {
+        toast('Ukuran lampiran maksimal 10 MB.', 'error');
+        target.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        maiAction(`/mai-hms/api/tickets/${ticketId}/attachments`, {
+          name: file.name,
+          data: String(reader.result || ''),
+          mimetype: file.type || 'application/octet-stream',
+        })
+          .then(() => {
+            target.value = '';
+            reloadWithToast('Lampiran ditambahkan ke tiket.', 'success');
+          })
+          .catch(error => {
+            target.value = '';
+            reportActionError(error);
+          });
+      };
+      reader.readAsDataURL(file);
     }
   });
 
@@ -3429,6 +6033,11 @@
       state.paletteQuery = target.value;
       state.paletteIndex = 0;
       updatePaletteList();
+    } else if (target.id === 'report-filter-input') {
+      const query = target.value.trim().toLowerCase();
+      document.querySelectorAll('[data-report-item]').forEach(item => {
+        item.style.display = !query || (item.dataset.search || '').includes(query) ? '' : 'none';
+      });
     }
   });
 

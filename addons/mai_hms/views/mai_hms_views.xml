@@ -293,7 +293,7 @@
                     </group>
                     <notebook>
                         <page string="Percakapan">
-                            <field name="message_ids" readonly="1">
+                            <field name="conversation_ids" readonly="1">
                                 <list>
                                     <field name="sent_at"/>
                                     <field name="author_type_id"/>

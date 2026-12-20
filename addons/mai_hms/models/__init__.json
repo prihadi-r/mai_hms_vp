@@ -1,3 +1,3 @@
 {
-  "source": "from . import lookup\nfrom . import property\nfrom . import room\nfrom . import member\nfrom . import loyalty\nfrom . import folio\nfrom . import reservation\nfrom . import ticket\n"
+  "source": "from . import lookup\nfrom . import account_move\nfrom . import property\nfrom . import room\nfrom . import member\nfrom . import loyalty\nfrom . import folio\nfrom . import reservation\nfrom . import reservation_group\nfrom . import ticket\nfrom . import payment\nfrom . import res_users\nfrom . import night_audit\n"
 }

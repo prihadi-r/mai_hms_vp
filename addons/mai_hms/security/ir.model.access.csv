@@ -9,7 +9,6 @@ access_mai_folio_staff,mai.folio staff,model_mai_folio,mai_hms.group_mai_staff,1
 access_mai_folio_line_staff,mai.folio.line staff,model_mai_folio_line,mai_hms.group_mai_staff,1,1,1,1
 access_mai_ticket_staff,mai.ticket staff,model_mai_ticket,mai_hms.group_mai_staff,1,1,1,1
 access_mai_ticket_message_staff,mai.ticket.message staff,model_mai_ticket_message,mai_hms.group_mai_staff,1,1,1,1
-access_mai_loyalty_staff,mai.loyalty.transaction staff,model_mai_loyalty_transaction,mai_hms.group_mai_staff,1,1,1,1
 access_mai_property_guest,mai.property guest,model_mai_property,mai_hms.group_mai_guest,1,0,0,0
 access_mai_room_type_guest,mai.room.type guest,model_mai_room_type,mai_hms.group_mai_guest,1,0,0,0
 access_mai_rate_plan_guest,mai.rate.plan guest,model_mai_rate_plan,mai_hms.group_mai_guest,1,0,0,0
@@ -20,10 +19,13 @@ access_mai_folio_guest,mai.folio guest,model_mai_folio,mai_hms.group_mai_guest,1
 access_mai_folio_line_guest,mai.folio.line guest,model_mai_folio_line,mai_hms.group_mai_guest,1,0,0,0
 access_mai_ticket_guest,mai.ticket guest,model_mai_ticket,mai_hms.group_mai_guest,1,0,0,0
 access_mai_ticket_message_guest,mai.ticket.message guest,model_mai_ticket_message,mai_hms.group_mai_guest,1,0,0,0
-access_mai_loyalty_guest,mai.loyalty.transaction guest,model_mai_loyalty_transaction,mai_hms.group_mai_guest,1,0,0,0
 access_mai_lookup_type_staff,mai.lookup.type staff,model_mai_lookup_type,mai_hms.group_mai_staff,1,1,1,1
 access_mai_lookup_staff,mai.lookup staff,model_mai_lookup,mai_hms.group_mai_staff,1,1,1,1
 access_mai_lookup_type_guest,mai.lookup.type guest,model_mai_lookup_type,mai_hms.group_mai_guest,1,0,0,0
 access_mai_lookup_guest,mai.lookup guest,model_mai_lookup,mai_hms.group_mai_guest,1,0,0,0
 access_mai_ticket_category_staff,mai.ticket.category staff,model_mai_ticket_category,mai_hms.group_mai_staff,1,1,1,1
 access_mai_ticket_category_guest,mai.ticket.category guest,model_mai_ticket_category,mai_hms.group_mai_guest,1,0,0,0
+access_mai_night_audit_staff,mai.night.audit staff,model_mai_night_audit,mai_hms.group_mai_staff,1,1,1,1
+access_mai_room_block_staff,mai.room.block staff,model_mai_room_block,mai_hms.group_mai_staff,1,1,1,1
+access_mai_reservation_group_staff,mai.reservation.group staff,model_mai_reservation_group,mai_hms.group_mai_staff,1,1,1,1
+access_mai_ticket_quick_reply_staff,mai.ticket.quick.reply staff,model_mai_ticket_quick_reply,mai_hms.group_mai_staff,1,1,1,1

@@ -277,5 +277,334 @@
             <field name="name">Di bawah</field>
             <field name="sequence">20</field>
         </record>
+        <record id="lookup_type_hr_payroll_state" model="mai.lookup.type">
+            <field name="name">Status batch penggajian</field>
+            <field name="code">hr.payroll.state</field>
+        </record>
+        <record id="lookup_hr_payroll_state_draft" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_hr_payroll_state"/>
+            <field name="code">draft</field>
+            <field name="name">Draft</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="lookup_hr_payroll_state_confirmed" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_hr_payroll_state"/>
+            <field name="code">confirmed</field>
+            <field name="name">Dikonfirmasi</field>
+            <field name="sequence">20</field>
+        </record>
+        <record id="lookup_hr_payroll_state_paid" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_hr_payroll_state"/>
+            <field name="code">paid</field>
+            <field name="name">Dibayar</field>
+            <field name="sequence">30</field>
+        </record>
+        <record id="lookup_type_spa_appointment_status" model="mai.lookup.type">
+            <field name="name">Status appointment spa</field>
+            <field name="code">spa.appointment.status</field>
+        </record>
+        <record id="lookup_spa_status_scheduled" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_spa_appointment_status"/>
+            <field name="code">scheduled</field>
+            <field name="name">Terjadwal</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="lookup_spa_status_confirmed" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_spa_appointment_status"/>
+            <field name="code">confirmed</field>
+            <field name="name">Terkonfirmasi</field>
+            <field name="sequence">20</field>
+        </record>
+        <record id="lookup_spa_status_completed" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_spa_appointment_status"/>
+            <field name="code">completed</field>
+            <field name="name">Selesai</field>
+            <field name="sequence">30</field>
+        </record>
+        <record id="lookup_spa_status_cancelled" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_spa_appointment_status"/>
+            <field name="code">cancelled</field>
+            <field name="name">Dibatalkan</field>
+            <field name="sequence">40</field>
+        </record>
+        <record id="seq_mai_spa_appointment" model="ir.sequence">
+            <field name="name">Appointment Spa</field>
+            <field name="code">mai.spa.appointment</field>
+            <field name="prefix">SPA/</field>
+            <field name="padding">4</field>
+            <field name="company_id" ref="base.main_company"/>
+        </record>
+        <record id="lookup_type_door_lock_mode" model="mai.lookup.type">
+            <field name="name">Mode kunci pintu</field>
+            <field name="code">door.lock.mode</field>
+        </record>
+        <record id="lookup_door_lock_mode_local" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_door_lock_mode"/>
+            <field name="code">local</field>
+            <field name="name">Kunci lokal</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="lookup_door_lock_mode_test" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_door_lock_mode"/>
+            <field name="code">test</field>
+            <field name="name">Mode uji</field>
+            <field name="sequence">20</field>
+        </record>
+        <record id="lookup_door_lock_mode_vendor" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_door_lock_mode"/>
+            <field name="code">vendor</field>
+            <field name="name">Vendor / SDK</field>
+            <field name="sequence">30</field>
+        </record>
+        <record id="lookup_type_door_lock_action" model="mai.lookup.type">
+            <field name="name">Aksi kunci pintu</field>
+            <field name="code">door.lock.action</field>
+        </record>
+        <record id="lookup_door_lock_action_issue" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_door_lock_action"/>
+            <field name="code">issue</field>
+            <field name="name">Terbitkan</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="lookup_door_lock_action_revoke" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_door_lock_action"/>
+            <field name="code">revoke</field>
+            <field name="name">Cabut</field>
+            <field name="sequence">20</field>
+        </record>
+        <record id="lookup_type_door_lock_status" model="mai.lookup.type">
+            <field name="name">Status kunci pintu</field>
+            <field name="code">door.lock.status</field>
+        </record>
+        <record id="lookup_door_lock_status_local" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_door_lock_status"/>
+            <field name="code">local</field>
+            <field name="name">Kunci lokal</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="lookup_door_lock_status_test" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_door_lock_status"/>
+            <field name="code">test</field>
+            <field name="name">Mode uji</field>
+            <field name="sequence">20</field>
+        </record>
+        <record id="lookup_door_lock_status_fallback" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_door_lock_status"/>
+            <field name="code">fallback</field>
+            <field name="name">Fallback lokal</field>
+            <field name="sequence">30</field>
+        </record>
+        <record id="lookup_type_message_channel" model="mai.lookup.type">
+            <field name="name">Kanal pesan</field>
+            <field name="code">message.channel</field>
+        </record>
+        <record id="lookup_message_channel_email" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_message_channel"/>
+            <field name="code">email</field>
+            <field name="name">Email</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="lookup_message_channel_whatsapp" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_message_channel"/>
+            <field name="code">whatsapp</field>
+            <field name="name">WhatsApp</field>
+            <field name="sequence">20</field>
+        </record>
+        <record id="lookup_message_channel_sms" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_message_channel"/>
+            <field name="code">sms</field>
+            <field name="name">SMS</field>
+            <field name="sequence">30</field>
+        </record>
+        <record id="lookup_type_message_adapter_mode" model="mai.lookup.type">
+            <field name="name">Mode adapter pesan</field>
+            <field name="code">message.adapter.mode</field>
+        </record>
+        <record id="lookup_message_mode_test" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_message_adapter_mode"/>
+            <field name="code">test</field>
+            <field name="name">Mode uji</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="lookup_message_mode_vendor" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_message_adapter_mode"/>
+            <field name="code">vendor</field>
+            <field name="name">Vendor / BSP</field>
+            <field name="sequence">20</field>
+        </record>
+        <record id="lookup_type_message_status" model="mai.lookup.type">
+            <field name="name">Status pesan</field>
+            <field name="code">message.status</field>
+        </record>
+        <record id="lookup_message_status_sent" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_message_status"/>
+            <field name="code">sent</field>
+            <field name="name">Terkirim ke antrean</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="lookup_message_status_test" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_message_status"/>
+            <field name="code">test</field>
+            <field name="name">Mode uji</field>
+            <field name="sequence">20</field>
+        </record>
+        <record id="lookup_message_status_fallback" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_message_status"/>
+            <field name="code">fallback</field>
+            <field name="name">Fallback</field>
+            <field name="sequence">30</field>
+        </record>
+        <record id="lookup_type_efaktur_mode" model="mai.lookup.type">
+            <field name="name">Mode e-Faktur</field>
+            <field name="code">efaktur.mode</field>
+        </record>
+        <record id="lookup_efaktur_mode_local" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_efaktur_mode"/>
+            <field name="code">local</field>
+            <field name="name">Ekspor lokal</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="lookup_efaktur_mode_vendor" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_efaktur_mode"/>
+            <field name="code">vendor</field>
+            <field name="name">DJP / vendor</field>
+            <field name="sequence">20</field>
+        </record>
+        <record id="lookup_type_efaktur_status" model="mai.lookup.type">
+            <field name="name">Status e-Faktur</field>
+            <field name="code">efaktur.status</field>
+        </record>
+        <record id="lookup_efaktur_status_exported" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_efaktur_status"/>
+            <field name="code">exported</field>
+            <field name="name">Diekspor</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="lookup_efaktur_status_test" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_efaktur_status"/>
+            <field name="code">test</field>
+            <field name="name">Mode uji</field>
+            <field name="sequence">20</field>
+        </record>
+        <record id="lookup_efaktur_status_fallback" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_efaktur_status"/>
+            <field name="code">fallback</field>
+            <field name="name">Fallback lokal</field>
+            <field name="sequence">30</field>
+        </record>
+        <record id="lookup_reservation_source_ota" model="mai.lookup">
+            <field name="type_id" ref="mai_hms.lookup_type_reservation_source"/>
+            <field name="code">ota</field>
+            <field name="name">OTA</field>
+            <field name="sequence">70</field>
+        </record>
+        <record id="lookup_type_ota_mode" model="mai.lookup.type">
+            <field name="name">Mode OTA</field>
+            <field name="code">ota.mode</field>
+        </record>
+        <record id="lookup_ota_mode_local" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_ota_mode"/>
+            <field name="code">local</field>
+            <field name="name">Sandbox lokal</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="lookup_ota_mode_vendor" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_ota_mode"/>
+            <field name="code">vendor</field>
+            <field name="name">Channel manager</field>
+            <field name="sequence">20</field>
+        </record>
+        <record id="lookup_type_ota_action" model="mai.lookup.type">
+            <field name="name">Aksi OTA</field>
+            <field name="code">ota.action</field>
+        </record>
+        <record id="lookup_ota_action_availability" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_ota_action"/>
+            <field name="code">availability</field>
+            <field name="name">Ekspor inventaris</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="lookup_ota_action_rates" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_ota_action"/>
+            <field name="code">rates</field>
+            <field name="name">Ekspor tarif</field>
+            <field name="sequence">20</field>
+        </record>
+        <record id="lookup_ota_action_bookings" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_ota_action"/>
+            <field name="code">bookings</field>
+            <field name="name">Impor booking</field>
+            <field name="sequence">30</field>
+        </record>
+        <record id="lookup_type_ota_status" model="mai.lookup.type">
+            <field name="name">Status OTA</field>
+            <field name="code">ota.status</field>
+        </record>
+        <record id="lookup_ota_status_success" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_ota_status"/>
+            <field name="code">success</field>
+            <field name="name">Berhasil</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="lookup_ota_status_test" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_ota_status"/>
+            <field name="code">test</field>
+            <field name="name">Mode uji</field>
+            <field name="sequence">20</field>
+        </record>
+        <record id="lookup_ota_status_fallback" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_ota_status"/>
+            <field name="code">fallback</field>
+            <field name="name">Fallback sandbox</field>
+            <field name="sequence">30</field>
+        </record>
+        <record id="lookup_type_payment_gateway_mode" model="mai.lookup.type">
+            <field name="name">Mode gateway pembayaran</field>
+            <field name="code">payment.gateway.mode</field>
+        </record>
+        <record id="lookup_payment_gateway_mode_test" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_payment_gateway_mode"/>
+            <field name="code">test</field>
+            <field name="name">Mode uji</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="lookup_payment_gateway_mode_vendor" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_payment_gateway_mode"/>
+            <field name="code">vendor</field>
+            <field name="name">Vendor gateway</field>
+            <field name="sequence">20</field>
+        </record>
+        <record id="lookup_type_payment_gateway_action" model="mai.lookup.type">
+            <field name="name">Aksi gateway</field>
+            <field name="code">payment.gateway.action</field>
+        </record>
+        <record id="lookup_payment_gateway_action_qris" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_payment_gateway_action"/>
+            <field name="code">qris</field>
+            <field name="name">QRIS</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="lookup_payment_gateway_action_3ds" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_payment_gateway_action"/>
+            <field name="code">3ds</field>
+            <field name="name">3DS</field>
+            <field name="sequence">20</field>
+        </record>
+        <record id="lookup_type_payment_gateway_status" model="mai.lookup.type">
+            <field name="name">Status gateway</field>
+            <field name="code">payment.gateway.status</field>
+        </record>
+        <record id="lookup_payment_gateway_status_test" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_payment_gateway_status"/>
+            <field name="code">test</field>
+            <field name="name">Mode uji</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="lookup_payment_gateway_status_fallback" model="mai.lookup">
+            <field name="type_id" ref="lookup_type_payment_gateway_status"/>
+            <field name="code">fallback</field>
+            <field name="name">Fallback manual</field>
+            <field name="sequence">20</field>
+        </record>
     </data>
 </odoo>

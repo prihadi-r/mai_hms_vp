@@ -4,7 +4,7 @@
 ![Cython](https://img.shields.io/badge/Cython-compiled-F3A712?style=for-the-badge&logo=cython&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-image-2496ED?style=for-the-badge&logo=docker&logoColor=white)
 ![GHCR](https://img.shields.io/badge/GHCR-mai__hms__vp-181717?style=for-the-badge&logo=github&logoColor=white)
-![Version](https://img.shields.io/badge/version-1.0.1-2E7D78?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-1.1.0-2E7D78?style=for-the-badge)
 ![License](https://img.shields.io/badge/license-Commercial%20by%20agreement-C8A15D?style=for-the-badge)
 ![Release](https://img.shields.io/github/v/release/prihadi-r/mai_hms_vp?style=for-the-badge)
 
@@ -14,8 +14,11 @@ dari ekstensi `.so`, data XML/CSV, aset UI statis, serta manifest/initializer
 metadata. **Tidak ada file `.py` aplikasi di repositori ini.**
 
 - 4 addon: `mai_hms`, `mai_hms_ops`, `mai_hms_web`, `mai_mobile_api`
-- 28 ekstensi Cython `.so`
+- 45 ekstensi Cython `.so`
 - Backoffice 11 layar + REST API `/api/v1`
+- Klik nama orang → Contacts (`res.partner`); klik nama barang → Products (`product.product`)
+- Tata Graha: tombol Mundur/Maju pada setiap kartu Papan kamar prioritas; title tiket membuka detail
+- Fase 6 **79/79** dan Fase 7 **6/6** selesai; 0 field Selection kustom
 - 5 role backoffice: Front Desk, Back Office, Accounting Officer, Customer Service, Manager
 - Image Docker multi-stage berbasis `odoo:18.0`
 - Registry: `ghcr.io/prihadi-r/mai_hms_vp`
@@ -23,21 +26,21 @@ metadata. **Tidak ada file `.py` aplikasi di repositori ini.**
 ## Docker image
 
 ```bash
-docker pull ghcr.io/prihadi-r/mai_hms_vp:1.0.1
+docker pull ghcr.io/prihadi-r/mai_hms_vp:1.1.0
 ```
 
 Tag yang tersedia:
 
 | Tag | Keterangan |
 |---|---|
-| `1.0.1` | rilis ini |
-| `v1.0.1` | alias dengan awalan `v` |
+| `1.1.0` | rilis ini |
+| `v1.1.0` | alias dengan awalan `v` |
 | `latest` | build terbaru dari branch/tag yang diterbitkan |
 
 Image mendukung **`linux/amd64`** dan **Python 3.12** (basis `odoo:18.0`).
 
-- Image digest `1.0.1`: `sha256:92b69b8d0811ade64f725bab564d788f48dab27522d98ecfcf77121514a4ef1c`
-- Release: [v1.0.1](https://github.com/prihadi-r/mai_hms_vp/releases/tag/v1.0.1)
+- Image digest `1.1.0`: `sha256:<diperbarui setelah workflow rilis>`
+- Release: [v1.1.0](https://github.com/prihadi-r/mai_hms_vp/releases/tag/v1.1.0)
 - Akses anonim GHCR sudah diverifikasi (`docker manifest inspect` berhasil).
 
 ## Quick start
@@ -104,7 +107,7 @@ Panduan pengguna lengkap dengan screenshot tersedia di
 ## Cara build
 
 ```bash
-docker build -t ghcr.io/prihadi-r/mai_hms_vp:1.0.1 .
+docker build -t ghcr.io/prihadi-r/mai_hms_vp:1.1.0 .
 ```
 
 Build menggunakan multi-stage:
@@ -124,7 +127,7 @@ Odoo sendiri tetap membawa file Python inti di image dasarnya.
 
 ```text
 mai_hms_vp/
-├── addons/                       # 28 ekstensi .so + XML/CSV/static + JSON metadata
+├── addons/                       # 45 ekstensi .so + XML/CSV/static + JSON metadata
 ├── docker/
 │   └── generate-metadata.sh      # manifest/init JSON -> metadata .py saat build
 ├── .github/workflows/
@@ -148,9 +151,9 @@ find . -name '*.py'
 
 Build terkompilasi sudah diuji pada database Odoo 18 baru:
 
-- **65 modul** Odoo dimuat; modul kustom terpasang.
+- **130 modul** Odoo dimuat; modul kustom terpasang.
 - Seed data berjalan: reservasi, kamar, tiket, anggota, serta data operasional.
-- **Smoke test API 21/21 lulus** pada image terkompilasi.
+- **Smoke test API 23/23 lulus** pada image terkompilasi (rilis 1.1.0).
 - Rincian pengujian ada di [docs/VERIFICATION.md](docs/VERIFICATION.md).
 - Login backoffice Front Desk mendarat di `/mai-hms#/frontdesk`; menu role tampil;
   **0 console error**.

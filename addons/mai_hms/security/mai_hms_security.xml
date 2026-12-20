@@ -58,60 +58,6 @@
     </data>
 
     <data noupdate="1">
-        <record id="rule_mai_reservation_guest" model="ir.rule">
-            <field name="name">M-AI HMS: reservasi milik tamu</field>
-            <field name="model_id" ref="model_mai_reservation"/>
-            <field name="groups" eval="[(4, ref('group_mai_guest'))]"/>
-            <field name="domain_force">[('partner_id', '=', user.partner_id.id)]</field>
-            <field name="perm_read" eval="True"/>
-            <field name="perm_write" eval="False"/>
-            <field name="perm_create" eval="False"/>
-            <field name="perm_unlink" eval="False"/>
-        </record>
-
-        <record id="rule_mai_folio_guest" model="ir.rule">
-            <field name="name">M-AI HMS: folio milik tamu</field>
-            <field name="model_id" ref="model_mai_folio"/>
-            <field name="groups" eval="[(4, ref('group_mai_guest'))]"/>
-            <field name="domain_force">[('reservation_id.partner_id', '=', user.partner_id.id)]</field>
-            <field name="perm_read" eval="True"/>
-            <field name="perm_write" eval="False"/>
-            <field name="perm_create" eval="False"/>
-            <field name="perm_unlink" eval="False"/>
-        </record>
-
-        <record id="rule_mai_folio_line_guest" model="ir.rule">
-            <field name="name">M-AI HMS: baris folio milik tamu</field>
-            <field name="model_id" ref="model_mai_folio_line"/>
-            <field name="groups" eval="[(4, ref('group_mai_guest'))]"/>
-            <field name="domain_force">[('folio_id.reservation_id.partner_id', '=', user.partner_id.id)]</field>
-            <field name="perm_read" eval="True"/>
-            <field name="perm_write" eval="False"/>
-            <field name="perm_create" eval="False"/>
-            <field name="perm_unlink" eval="False"/>
-        </record>
-
-        <record id="rule_mai_member_guest" model="ir.rule">
-            <field name="name">M-AI HMS: data anggota milik tamu</field>
-            <field name="model_id" ref="model_mai_member"/>
-            <field name="groups" eval="[(4, ref('group_mai_guest'))]"/>
-            <field name="domain_force">[('partner_id', '=', user.partner_id.id)]</field>
-            <field name="perm_read" eval="True"/>
-            <field name="perm_write" eval="False"/>
-            <field name="perm_create" eval="False"/>
-            <field name="perm_unlink" eval="False"/>
-        </record>
-
-        <record id="rule_mai_loyalty_guest" model="ir.rule">
-            <field name="name">M-AI HMS: mutasi poin milik tamu</field>
-            <field name="model_id" ref="model_mai_loyalty_transaction"/>
-            <field name="groups" eval="[(4, ref('group_mai_guest'))]"/>
-            <field name="domain_force">[('member_id.partner_id', '=', user.partner_id.id)]</field>
-            <field name="perm_read" eval="True"/>
-            <field name="perm_write" eval="False"/>
-            <field name="perm_create" eval="False"/>
-            <field name="perm_unlink" eval="False"/>
-        </record>
 
         <record id="rule_mai_ticket_guest" model="ir.rule">
             <field name="name">M-AI HMS: tiket milik tamu</field>

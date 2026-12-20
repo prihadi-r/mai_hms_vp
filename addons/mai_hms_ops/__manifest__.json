@@ -9,11 +9,30 @@
   "license": "Other proprietary",
   "depends": [
     "mai_hms",
-    "stock"
+    "stock",
+    "account",
+    "purchase",
+    "purchase_stock",
+    "hr",
+    "hr_attendance",
+    "hr_holidays",
+    "hr_recruitment",
+    "hr_contract",
+    "hr_expense",
+    "website",
+    "website_sale",
+    "website_payment",
+    "payment_custom",
+    "payment_demo",
+    "loyalty",
+    "sale_loyalty",
+    "point_of_sale",
+    "pos_restaurant"
   ],
   "data": [
     "security/ir.model.access.csv",
     "data/mai_hms_ops_lookup_data.xml",
+    "data/mai_hms_ops_folio_products.xml",
     "views/mai_hms_ops_views.xml"
   ],
   "post_init_hook": "post_init_hook",

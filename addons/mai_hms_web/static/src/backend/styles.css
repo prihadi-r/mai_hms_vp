@@ -32,7 +32,7 @@
   --card: #FFFEFC;
   --ink: #271C27;
   --ink-2: #443644;
-  --muted: #7F727D;
+  --muted: #6F626D;
   --muted-2: #A295A0;
   --line: #E8E1DA;
   --line-soft: #F1ECE6;
@@ -345,7 +345,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 .person-copy small { font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* Tables */
-.table-wrap { overflow-x: auto; }
+.table-wrap { overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
 table.data { width: 100%; border-collapse: collapse; min-width: 680px; }
 table.data th { text-align: left; padding: 10px 16px; font-size: 9.8px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line); background: rgba(247,244,239,.55); white-space: nowrap; }
 table.data th:first-child, table.data td:first-child { padding-left: 20px; }
@@ -510,6 +510,9 @@ tr:hover .row-arrow { background: var(--plum-50); color: var(--plum-600); }
 .hk-assignee .avatar { width: 20px !important; height: 20px !important; font-size: 7px !important; }
 .hk-task .meta { font-size: 9.5px; line-height: 1.45; }
 .hk-assignee .spacer { flex: 1; }
+.hk-move-controls { display: flex; align-items: center; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.hk-move-controls .btn { flex: 1 1 0; min-width: 0; justify-content: center; min-height: 27px; padding: 3px 6px; font-size: 9.5px; gap: 3px; }
+.hk-move-controls .btn[disabled] { opacity: .42; cursor: not-allowed; }
 .priority-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted-2); }
 .priority-dot.high { background: var(--red); } .priority-dot.medium { background: var(--gold-500); } .priority-dot.low { background: var(--green); }
 .staff-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line-soft); }
@@ -976,3 +979,37 @@ tr:hover .row-arrow { background: var(--plum-50); color: var(--plum-600); }
   .kpi-top { grid-column: 1 / -1; }
   .kpi-bottom { margin-top: 4px; }
 }
+
+
+/* Aksesibilitas keyboard: fokus selalu terlihat pada kontrol interaktif. */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--plum-600, #714B67);
+  outline-offset: 2px;
+}
+
+/* Nama orang / barang yang membuka detail Contacts / Products. */
+.link-name {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-align: inherit;
+  text-decoration: none;
+  line-height: inherit;
+}
+.link-name:hover {
+  color: var(--plum-600, #714B67);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+
+.ticket-title-link { cursor: pointer; }
+.ticket-title-link:hover { color: var(--plum-600, #714B67); text-decoration: underline; text-underline-offset: 2px; }

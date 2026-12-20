@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pesan Kamar — Sagara Nusantara</title>
+  <style>
+    :root { --ink:#1f2a2a; --muted:#65706e; --line:#dde4e2; --teal:#255f5b; --gold:#b98a47; --bg:#f7f5f0; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:Arial,Helvetica,sans-serif; color:var(--ink); background:var(--bg); }
+    header { background:#fff; border-bottom:1px solid var(--line); padding:18px 24px; display:flex; justify-content:space-between; align-items:center; }
+    header h1 { margin:0; font-size:20px; }
+    header a { color:var(--teal); text-decoration:none; font-weight:600; }
+    main { max-width:980px; margin:28px auto; padding:0 18px 48px; }
+    .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:20px; margin-bottom:18px; }
+    h2 { margin:0 0 12px; font-size:19px; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; }
+    label { display:block; font-size:12px; color:var(--muted); margin-bottom:5px; }
+    input, select, textarea { width:100%; padding:10px; border:1px solid var(--line); border-radius:8px; font:inherit; }
+    button { background:var(--teal); color:#fff; border:0; border-radius:8px; padding:11px 16px; font-weight:700; cursor:pointer; }
+    button.secondary { background:#fff; color:var(--teal); border:1px solid var(--teal); }
+    button:disabled { opacity:.5; cursor:not-allowed; }
+    .row { display:flex; justify-content:space-between; gap:12px; align-items:center; margin-top:10px; }
+    .muted { color:var(--muted); font-size:13px; }
+    .room { border-top:1px solid var(--line); padding:14px 0; }
+    .room:first-child { border-top:0; }
+    .room h3 { margin:0 0 4px; font-size:16px; }
+    .price { font-size:18px; font-weight:700; color:var(--teal); }
+    .notice { padding:10px 12px; border-radius:8px; background:#eef7f4; color:#1e4e49; margin-top:12px; display:none; }
+    .notice.error { background:#fdecec; color:#8c2222; }
+    .actions { display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
+    .booking-form { display:none; }
+    pre { white-space:pre-wrap; font:inherit; }
+    @media (max-width:640px) { .row { flex-direction:column; align-items:flex-start; } }
+  </style>
+</head>
+<body>
+<header>
+  <h1>Sagara Nusantara</h1>
+  <a href="/mai-hms/book">Pesan langsung</a>
+</header>
+<main>
+  <section class="card">
+    <h2>Cari kamar tersedia</h2>
+    <div class="grid">
+      <div><label for="arrival">Check-in</label><input id="arrival" type="date"></div>
+      <div><label for="departure">Check-out</label><input id="departure" type="date"></div>
+      <div><label for="adults">Dewasa</label><input id="adults" type="number" min="1" value="2"></div>
+      <div><label for="children">Anak</label><input id="children" type="number" min="0" value="0"></div>
+    </div>
+    <div class="actions"><button type="button" id="check-btn">Cek ketersediaan &amp; tarif</button></div>
+    <div id="quote-message" class="notice"></div>
+  </section>
+
+  <section class="card">
+    <h2>Kamar tersedia</h2>
+    <div id="quote-list"><p class="muted">Isi tanggal lalu tekan Cek ketersediaan.</p></div>
+  </section>
+
+  <section class="card booking-form" id="booking-section">
+    <h2>Lanjutkan pemesanan</h2>
+    <p class="muted" id="selected-summary"></p>
+    <div class="grid">
+      <div><label for="guest-name">Nama lengkap</label><input id="guest-name"></div>
+      <div><label for="guest-email">Email</label><input id="guest-email" type="email"></div>
+      <div><label for="guest-phone">Telepon</label><input id="guest-phone"></div>
+      <div><label for="payment-method">Pembayaran</label><select id="payment-method"><option value="pay_at_hotel">Bayar di hotel</option><option value="demo">Bayar sekarang (demo test)</option></select></div>
+    </div>
+    <div class="actions"><button type="button" id="book-btn">Konfirmasi reservasi</button></div>
+    <div id="book-message" class="notice"></div>
+  </section>
+
+  <section class="card">
+    <h2>Kelola reservasi</h2>
+    <div class="grid">
+      <div><label for="manage-reference">Nomor reservasi</label><input id="manage-reference" placeholder="RSV-"></div>
+      <div><label for="manage-email">Email</label><input id="manage-email" type="email"></div>
+    </div>
+    <div class="actions">
+      <button type="button" id="status-btn">Lihat status</button>
+      <button type="button" class="secondary" id="cancel-btn">Batalkan reservasi</button>
+    </div>
+    <div id="manage-message" class="notice"></div>
+    <div id="manage-detail" class="muted" style="margin-top:10px"></div>
+  </section>
+</main>
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  let selectedRoom = null, selectedQuote = null;
+  function iso(date) { return date.toISOString().slice(0, 10); }
+  const today = new Date();
+  const tomorrow = new Date(today.getTime() + 86400000);
+  $('arrival').value = iso(today); $('departure').value = iso(tomorrow);
+  function output(el, message, error) {
+    el.textContent = message; el.style.display = message ? 'block' : 'none';
+    el.classList.toggle('error', !!error);
+  }
+  async function call(path, params) {
+    const response = await fetch(path, {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({jsonrpc: '2.0', id: Date.now(), method: 'call', params: params || {}}),
+    });
+    const data = await response.json();
+    if (data.error) {
+      let error = data.error.data && data.error.data.message;
+      if (!error) error = data.error.message || 'Terjadi kesalahan.';
+      throw new Error(error);
+    }
+    return data.result;
+  }
+  function money(n) { return 'Rp ' + new Intl.NumberFormat('id-ID').format(Math.round(n || 0)); }
+  $('check-btn').addEventListener('click', async function () {
+    output($('quote-message'), ''); $('booking-section').style.display = 'none'; selectedRoom = null;
+    this.disabled = true;
+    try {
+      const result = await call('/mai-hms/api/public/quote', {
+        arrival: $('arrival').value, departure: $('departure').value,
+        adults: Number($('adults').value || 2), children: Number($('children').value || 0),
+      });
+      $('quote-list').innerHTML = result.rooms.length ? result.rooms.map(room => `
+        <div class="room">
+          <div class="row"><div><h3>${room.name}</h3><div class="muted">${room.description || ''} · ${room.size || ''} m² · tersisa ${room.available} kamar</div></div>
+          <div style="text-align:right"><div class="price">${money(room.total)}</div><div class="muted">${room.nights} malam · ${money(room.nightly)}/malam</div></div></div>
+          <div class="actions"><button type="button" data-room="${room.roomTypeId}">Pilih ${room.name}</button></div>
+        </div>`).join('') : '<p class="muted">Tidak ada kamar tersedia untuk tanggal ini.</p>';
+      selectedQuote = result;
+      document.querySelectorAll('[data-room]').forEach(button => button.addEventListener('click', () => {
+        selectedRoom = result.rooms.find(room => String(room.roomTypeId) === button.dataset.room);
+        $('selected-summary').textContent = `${selectedRoom.name} · ${result.nights} malam · total ${money(selectedRoom.total)}`;
+        $('booking-section').style.display = 'block'; $('booking-section').scrollIntoView({behavior:'smooth'});
+      }));
+    } catch (error) { output($('quote-message'), error.message, true); }
+    this.disabled = false;
+  });
+  $('book-btn').addEventListener('click', async function () {
+    output($('book-message'), '');
+    if (!selectedRoom) { output($('book-message'), 'Pilih kamar terlebih dahulu.', true); return; }
+    this.disabled = true;
+    try {
+      const result = await call('/mai-hms/api/public/book', {
+        arrival: $('arrival').value, departure: $('departure').value, room_type_id: selectedRoom.roomTypeId,
+        guest_name: $('guest-name').value, email: $('guest-email').value, phone: $('guest-phone').value,
+        adults: Number($('adults').value || 2), children: Number($('children').value || 0),
+        payment_method: $('payment-method').value,
+      });
+      $('manage-reference').value = result.reference; $('manage-email').value = result.email;
+      output($('book-message'), `Reservasi ${result.reference} dibuat. Total ${money(result.total)} · ${result.status} · ${result.paymentState}.`);
+    } catch (error) { output($('book-message'), error.message, true); }
+    this.disabled = false;
+  });
+  async function status() {
+    output($('manage-message'), ''); $('manage-detail').textContent = '';
+    try {
+      const result = await call('/mai-hms/api/public/booking', {reference: $('manage-reference').value, email: $('manage-email').value});
+      $('manage-detail').textContent = JSON.stringify(result, null, 2);
+    } catch (error) { output($('manage-message'), error.message, true); }
+  }
+  $('status-btn').addEventListener('click', status);
+  $('cancel-btn').addEventListener('click', async function () {
+    output($('manage-message'), '');
+    if (!confirm('Batalkan reservasi ini?')) return;
+    try {
+      const result = await call('/mai-hms/api/public/booking/cancel', {reference: $('manage-reference').value, email: $('manage-email').value});
+      output($('manage-message'), `Reservasi ${result.reference} sekarang ${result.status}.`);
+    } catch (error) { output($('manage-message'), error.message, true); }
+  });
+})();
+</script>
+</body>
+</html>

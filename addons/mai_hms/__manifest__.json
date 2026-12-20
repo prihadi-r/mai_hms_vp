@@ -14,13 +14,16 @@
     "contacts",
     "product",
     "sale",
-    "sale_management"
+    "sale_management",
+    "account",
+    "account_payment"
   ],
   "data": [
     "security/mai_hms_security.xml",
     "security/ir.model.access.csv",
     "data/mai_hms_lookup_data.xml",
     "data/mai_hms_ticket_category_data.xml",
+    "data/mai_hms_ticket_quick_reply_data.xml",
     "data/mai_hms_sequence.xml",
     "views/mai_hms_views.xml"
   ],

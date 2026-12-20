@@ -12,7 +12,7 @@ RUN bash /usr/local/bin/mai-hms-generate-metadata /opt/mai-hms/addons
 
 FROM odoo:18.0
 
-ARG MAI_HMS_VP_VERSION=1.0.1
+ARG MAI_HMS_VP_VERSION=1.1.0
 
 LABEL org.opencontainers.image.title="M-AI HMS VP" \
       org.opencontainers.image.description="Compiled Cython release of M-AI HMS for Odoo 18" \
