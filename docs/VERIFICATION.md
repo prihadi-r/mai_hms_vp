@@ -123,3 +123,11 @@ runtime Odoo dengan versi Python/arsitektur berbeda.
 - Local image boot: exit 0; health API ok; anonymous site HTTP 200.
 - Smoke API 23/23; guard 0 Selection / 0 toast; Flutter analyze 0.
 - GHCR workflow: 50618576814; digest: sha256:05f6b15335d76e347c8db3af3244e850b01804c0df70a89e7d684df997c19559.
+
+
+## Distribusi Docker 1.3.3 — konten addon identik dengan `mai_hms`
+
+- Addon di repo/image: **55 `.so`**, **0 `.py`**, **4 `__manifest__.json`**.
+- Dibandingkan dengan `ghcr.io/prihadi-r/mai_hms:1.3.3`: `diff -qr` addon = **0 perbedaan**.
+- Image publik `ghcr.io/prihadi-r/mai_hms_vp:1.3.3` dibangun dari tag `v1.3.3`.
+- GHCR workflow: PENDING_RUN; digest: PENDING_DIGEST.
