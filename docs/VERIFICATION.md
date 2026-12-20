@@ -122,4 +122,4 @@ runtime Odoo dengan versi Python/arsitektur berbeda.
 - Fitur: `/mai-hms/site` publik tanpa login; kalender check-in/check-out, pilihan dewasa/kamar; booking website mobile nyata (2 kamar → 2 reservasi).
 - Local image boot: exit 0; health API ok; anonymous site HTTP 200.
 - Smoke API 23/23; guard 0 Selection / 0 toast; Flutter analyze 0.
-- GHCR workflow: PENDING_RUN; digest: PENDING_DIGEST.
+- GHCR workflow: 50618576814; digest: sha256:05f6b15335d76e347c8db3af3244e850b01804c0df70a89e7d684df997c19559.
