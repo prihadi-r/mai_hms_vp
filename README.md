@@ -4,21 +4,23 @@
 ![Cython](https://img.shields.io/badge/Cython-compiled-F3A712?style=for-the-badge&logo=cython&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-image-2496ED?style=for-the-badge&logo=docker&logoColor=white)
 ![GHCR](https://img.shields.io/badge/GHCR-mai__hms__vp-181717?style=for-the-badge&logo=github&logoColor=white)
-![Version](https://img.shields.io/badge/version-1.1.0-2E7D78?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-1.3.2-2E7D78?style=for-the-badge)
 ![License](https://img.shields.io/badge/license-Commercial%20by%20agreement-C8A15D?style=for-the-badge)
 ![Release](https://img.shields.io/github/v/release/prihadi-r/mai_hms_vp?style=for-the-badge)
 
 **M-AI HMS VP** adalah distribusi **compiled Cython** dari backend hotel M-AI HMS
 untuk **Odoo 18**. Repositori ini merupakan rilis terkompilasi: aplikasi terdiri
 dari ekstensi `.so`, data XML/CSV, aset UI statis, serta manifest/initializer
-metadata. **Tidak ada file `.py` aplikasi di repositori ini.**
+metadata. **Tidak ada file `.py` di repositori maupun di `/mnt/extra-addons` image.**
 
 - 4 addon: `mai_hms`, `mai_hms_ops`, `mai_hms_web`, `mai_mobile_api`
-- 45 ekstensi Cython `.so`
+- 55 ekstensi Cython `.so` (termasuk package `__init__` yang dikompilasi)
 - Backoffice 11 layar + REST API `/api/v1`
 - Klik nama orang → Contacts (`res.partner`); klik nama barang → Products (`product.product`)
 - Tata Graha: tombol Mundur/Maju pada setiap kartu Papan kamar prioritas; title tiket membuka detail
-- Fase 6 **79/79** dan Fase 7 **6/6** selesai; 0 field Selection kustom
+- Fase 6 **79/79**, Fase 7 **6/6**, Fase 8 **4/4** selesai; 0 field Selection kustom
+- Website publik `/mai-hms/site` tanpa login: kalender check-in/out, pilihan dewasa/kamar, quote/book API nyata
+- Booking beberapa kamar membuat beberapa reservasi Odoo
 - 5 role backoffice: Front Desk, Back Office, Accounting Officer, Customer Service, Manager
 - Image Docker multi-stage berbasis `odoo:18.0`
 - Registry: `ghcr.io/prihadi-r/mai_hms_vp`
@@ -61,21 +63,21 @@ aktif, poin, dan nilai seumur hidup anggota.
 ## Docker image
 
 ```bash
-docker pull ghcr.io/prihadi-r/mai_hms_vp:1.1.0
+docker pull ghcr.io/prihadi-r/mai_hms_vp:1.3.2
 ```
 
 Tag yang tersedia:
 
 | Tag | Keterangan |
 |---|---|
-| `1.1.0` | rilis ini |
-| `v1.1.0` | alias dengan awalan `v` |
+| `1.3.2` | rilis ini (zero-`.py` Cython, website publik & booking mobile) |
+| `v1.3.2` | alias dengan awalan `v` |
 | `latest` | build terbaru dari branch/tag yang diterbitkan |
 
 Image mendukung **`linux/amd64`** dan **Python 3.12** (basis `odoo:18.0`).
 
-- Image digest `1.1.0`: `sha256:22a6dfd67d372c1cc258ca7d4bf62048bd1944013e8e11aa01eaec8d78df1163`
-- Release: [v1.1.0](https://github.com/prihadi-r/mai_hms_vp/releases/tag/v1.1.0)
+- Image digest `1.3.2`: `PENDING_DIGEST`
+- Release: [v1.3.2](https://github.com/prihadi-r/mai_hms_vp/releases/tag/v1.3.2)
 - Akses anonim GHCR sudah diverifikasi (`docker manifest inspect` berhasil).
 
 ## Quick start
@@ -142,29 +144,26 @@ Panduan pengguna lengkap dengan screenshot tersedia di
 ## Cara build
 
 ```bash
-docker build -t ghcr.io/prihadi-r/mai_hms_vp:1.1.0 .
+docker build -t ghcr.io/prihadi-r/mai_hms_vp:1.3.2 .
 ```
 
-Build menggunakan multi-stage:
+Build langsung dari addon terkompilasi:
 
-1. Stage `metadata` menyalin addon terkompilasi dan menjalankan
-   `docker/generate-metadata.sh`.
-2. Script membuat **metadata saja**:
-   - `__manifest__.json` → `__manifest__.py`
-   - `__init__.json` → `__init__.py` (hanya import)
-3. Stage final menyalin addon hasil stage tersebut ke `/mnt/extra-addons`.
+1. Image `odoo:18.0` menyalin `addons/` ke `/mnt/extra-addons`.
+2. Script `docker/patch-odoo-manifest-loader.sh` mem-patch loader manifest
+   Odoo 18 agar membaca `__manifest__.json`.
+3. Semua logika aplikasi sudah berupa `.so` (55 extension, termasuk package
+   `__init__`); **tidak ada file `.py` di `/mnt/extra-addons`**.
 
-Tidak ada logika aplikasi Python yang disertakan. File `.py` di dalam image
-hanya berupa metadata manifest dan initializer import yang dibutuhkan Odoo;
 Odoo sendiri tetap membawa file Python inti di image dasarnya.
 
 ## Isi repositori
 
 ```text
 mai_hms_vp/
-├── addons/                       # 45 ekstensi .so + XML/CSV/static + JSON metadata
+├── addons/                       # 55 ekstensi .so + XML/CSV/static + 4 manifest JSON
 ├── docker/
-│   └── generate-metadata.sh      # manifest/init JSON -> metadata .py saat build
+│   └── patch-odoo-manifest-loader.sh  # loader JSON manifest Odoo 18
 ├── .github/workflows/
 │   └── docker-publish.yml        # build & push GHCR saat tag v*
 ├── Dockerfile
@@ -188,7 +187,7 @@ Build terkompilasi sudah diuji pada database Odoo 18 baru:
 
 - **130 modul** Odoo dimuat; modul kustom terpasang.
 - Seed data berjalan: reservasi, kamar, tiket, anggota, serta data operasional.
-- **Smoke test API 23/23 lulus** pada image terkompilasi (rilis 1.1.0).
+- **Smoke test API 23/23 lulus** pada image terkompilasi (rilis 1.3.2).
 - Rincian pengujian ada di [docs/VERIFICATION.md](docs/VERIFICATION.md).
 - Login backoffice Front Desk mendarat di `/mai-hms#/frontdesk`; menu role tampil;
   **0 console error**.
@@ -214,6 +213,7 @@ Lingkungan build:
 - Sesuai arsitektur M-AI HMS, beberapa tombol sekunder di backoffice masih
   berupa toast/angka ilustratif. Lihat `USER_GUIDE.pdf` untuk cakupan fitur.
 - Aplikasi Flutter belum menjadi bagian repositori terkompilasi ini.
+- Website publik `/mai-hms/site` dan booking mobile sudah termasuk dalam rilis 1.3.2.
 - Untuk mengubah logika aplikasi, ubah sumber privat M-AI HMS lalu compile ulang;
   repositori ini tidak menyertakan source `.py`.
 
@@ -232,4 +232,4 @@ Addon kustom M-AI HMS — termasuk source code, compiled `.so`, UI, API, dokumen
 
 ---
 
-**Pemilik:** M-AI Solution · **Versi:** 1.0.1 · **Repo:** [prihadi-r/mai_hms_vp](https://github.com/prihadi-r/mai_hms_vp)
+**Pemilik:** M-AI Solution · **Versi:** 1.3.2 · **Repo:** [prihadi-r/mai_hms_vp](https://github.com/prihadi-r/mai_hms_vp)

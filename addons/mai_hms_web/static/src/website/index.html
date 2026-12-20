@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Sagara Nusantara — resor tenang dengan 120 kamar di Seminyak, Bali. Pesan langsung untuk tarif terbaik.">
   <title>Sagara Nusantara — Bali yang lebih tenang</title>
-  <link rel="stylesheet" href="/mai_hms_web/static/src/website/styles.css">
+  <link rel="stylesheet" href="/mai_hms_web/static/src/website/styles.css?v=20261220d">
   <link rel="icon" type="image/png" href="/mai_hms_web/static/description/icon.png">
 </head>
 <body>
@@ -42,20 +42,36 @@
           </div>
         </div>
         <div class="booking-bar" id="booking-bar">
-          <button class="bar-field" type="button" data-action="open-booking">
+          <label class="bar-field bar-date" for="bar-checkin">
             <span class="bar-label">Check-in</span>
-            <span class="bar-value">18 Des 2026</span>
-          </button>
+            <input class="bar-value bar-date-input" id="bar-checkin" type="date" aria-label="Tanggal check-in">
+          </label>
           <span class="bar-rule"></span>
-          <button class="bar-field" type="button" data-action="open-booking">
+          <label class="bar-field bar-date" for="bar-checkout">
             <span class="bar-label">Check-out</span>
-            <span class="bar-value">21 Des 2026</span>
-          </button>
+            <input class="bar-value bar-date-input" id="bar-checkout" type="date" aria-label="Tanggal check-out">
+          </label>
           <span class="bar-rule"></span>
-          <button class="bar-field" type="button" data-action="open-booking">
+          <button class="bar-field" type="button" id="bar-guests" data-action="toggle-guests" aria-haspopup="true" aria-expanded="false">
             <span class="bar-label">Tamu</span>
-            <span class="bar-value">2 dewasa · 1 kamar</span>
+            <span class="bar-value" id="bar-guests-label">2 dewasa · 1 kamar</span>
           </button>
+          <div class="guest-popover" id="guest-popover" hidden>
+            <div class="guest-popover-head">Pilih tamu &amp; kamar</div>
+            <div class="guest-popover-row">
+              <label for="bar-adults">Dewasa</label>
+              <select id="bar-adults" aria-label="Jumlah dewasa">
+                <option value="1">1 dewasa</option><option value="2" selected>2 dewasa</option><option value="3">3 dewasa</option><option value="4">4 dewasa</option><option value="5">5 dewasa</option><option value="6">6 dewasa</option>
+              </select>
+            </div>
+            <div class="guest-popover-row">
+              <label for="bar-rooms">Kamar</label>
+              <select id="bar-rooms" aria-label="Jumlah kamar">
+                <option value="1" selected>1 kamar</option><option value="2">2 kamar</option><option value="3">3 kamar</option><option value="4">4 kamar</option>
+              </select>
+            </div>
+            <button class="btn btn-dark btn-block" type="button" data-action="apply-guests">Terapkan</button>
+          </div>
           <button class="btn btn-gold bar-cta" type="button" data-action="open-booking">Cek ketersediaan <i data-lucide="arrow-right"></i></button>
         </div>
       </div>
@@ -181,6 +197,6 @@
   </div>
 
   <script src="/mai_hms_web/static/src/website/vendor/lucide.min.js"></script>
-  <script src="/mai_hms_web/static/src/website/app.js"></script>
+  <script src="/mai_hms_web/static/src/website/app.js?v=20261220d"></script>
 </body>
 </html>

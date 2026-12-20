@@ -1,4 +1,4 @@
-# Verifikasi M-AI HMS VP 1.0.1
+# Verifikasi M-AI HMS VP
 
 Tanggal verifikasi: 19 Desember 2026.
 
@@ -113,3 +113,13 @@ runtime Odoo dengan versi Python/arsitektur berbeda.
 - Workflow: https://github.com/prihadi-r/mai_hms_vp/actions/runs/50568578547
 - Image lokal 1.1.0 juga sudah diuji: 45 `.so`, 130 modul pada database bersih,
   seed berjalan, smoke API 23/23, health API ok.
+
+
+## Distribusi Docker 1.3.2 — zero-Python Cython + website publik/mobile
+
+- Repositori: **55 `.so`** untuk 4 addon (termasuk package `__init__`), **4 `__manifest__.json`**, **0 `.py`**.
+- Build image: `ghcr.io/prihadi-r/mai_hms_vp:1.3.2`; addon di `/mnt/extra-addons` berisi 55 `.so`, 0 `.py`, 4 manifest JSON; loader manifest Odoo dipatch untuk JSON.
+- Fitur: `/mai-hms/site` publik tanpa login; kalender check-in/check-out, pilihan dewasa/kamar; booking website mobile nyata (2 kamar → 2 reservasi).
+- Local image boot: exit 0; health API ok; anonymous site HTTP 200.
+- Smoke API 23/23; guard 0 Selection / 0 toast; Flutter analyze 0.
+- GHCR workflow: PENDING_RUN; digest: PENDING_DIGEST.

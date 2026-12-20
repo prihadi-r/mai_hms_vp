@@ -1,3 +1,0 @@
-{
-  "source": "from . import housekeeping\nfrom . import web\nfrom . import loyalty\nfrom . import finance\nfrom . import inventory\nfrom . import hr\nfrom . import reports\nfrom . import payroll\nfrom . import inventory_product\nfrom . import pos\nfrom . import spa\nfrom . import door_lock\nfrom . import messaging\nfrom . import efaktur\nfrom . import ota\nfrom . import payment_gateway\n"
-}

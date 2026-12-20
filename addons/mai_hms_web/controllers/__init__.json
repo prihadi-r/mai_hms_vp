@@ -1,3 +1,0 @@
-{
-  "source": "from . import main\nfrom . import actions\nfrom . import login_redirect\nfrom . import public_booking\n"
-}

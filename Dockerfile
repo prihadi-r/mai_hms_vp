@@ -1,18 +1,12 @@
 # syntax=docker/dockerfile:1
 
-# The Odoo base image declares /mnt/extra-addons as a VOLUME.  Metadata is
-# generated in a separate stage, then copied into the final image, so the
-# generated metadata survives the image build.
-FROM odoo:18.0 AS metadata
-
-COPY --chown=odoo:odoo addons /opt/mai-hms/addons
-COPY --chown=odoo:odoo docker/generate-metadata.sh /usr/local/bin/mai-hms-generate-metadata
-
-RUN bash /usr/local/bin/mai-hms-generate-metadata /opt/mai-hms/addons
-
+# M-AI HMS VP — compiled Cython distribution.
+# The addons directory ships 55 Cython .so files and 4 JSON manifests,
+# with zero .py addon sources. The Odoo 18 manifest loader is patched at
+# image build so it can read __manifest__.json.
 FROM odoo:18.0
 
-ARG MAI_HMS_VP_VERSION=1.1.0
+ARG MAI_HMS_VP_VERSION=1.3.2
 
 LABEL org.opencontainers.image.title="M-AI HMS VP" \
       org.opencontainers.image.description="Compiled Cython release of M-AI HMS for Odoo 18" \
@@ -20,8 +14,14 @@ LABEL org.opencontainers.image.title="M-AI HMS VP" \
       org.opencontainers.image.version="${MAI_HMS_VP_VERSION}" \
       org.opencontainers.image.licenses="LicenseRef-MAI-Commercial"
 
+USER root
 COPY LICENSE.md /opt/mai-hms/LICENSE.md
 COPY odoo.conf /etc/odoo/odoo.conf
-COPY --from=metadata --chown=odoo:odoo /opt/mai-hms/addons /mnt/extra-addons
+COPY addons /mnt/extra-addons
+COPY docker/patch-odoo-manifest-loader.sh /usr/local/bin/mai-hms-patch-manifest
+RUN bash /usr/local/bin/mai-hms-patch-manifest \
+    && rm -f /usr/local/bin/mai-hms-patch-manifest \
+    && chown -R odoo:odoo /mnt/extra-addons
+USER odoo
 
 EXPOSE 8069
