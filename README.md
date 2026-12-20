@@ -23,6 +23,15 @@ metadata. **Tidak ada file `.py` aplikasi di repositori ini.**
 - Image Docker multi-stage berbasis `odoo:18.0`
 - Registry: `ghcr.io/prihadi-r/mai_hms_vp`
 
+## Social preview
+
+![M-AI HMS VP social preview](social-preview.png)
+
+File `social-preview.png` berukuran **1280 × 640 piksel**, dibuat dari `flyer.png`
+promosi M-AI HMS dan dioptimalkan menjadi **184 KB** (di bawah batas ideal
+300 KB untuk WhatsApp). Gunakan file ini di **Settings → General → Social
+preview → Edit → Upload an image** pada repositori GitHub.
+
 ## Screenshot
 
 Screenshot berikut diambil dari instance demo M-AI HMS (Odoo 18, properti
