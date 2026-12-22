@@ -139,3 +139,11 @@ runtime Odoo dengan versi Python/arsitektur berbeda.
 - POS: Hotel Restaurant + Small Mart; 12 produk menu + 12 produk mart; 200 transaksi contoh (100 + 100), 200 payment, session closed.
 - Windows: bundle `deploy/windows/` (Docker Compose, `deploy.ps1`, seed script, README).
 - GHCR workflow: 50949575092; digest: sha256:66c62348f94d31367a3bc30e22d058fd94ec0acfa7cb4d6e555454a2669366f9.
+
+
+## Distribusi Docker 1.4.1 — POS menu backoffice + POS UI fix
+
+- Backoffice `/mai-hms`: grup **Kasir (POS)** menampilkan tautan POS Hotel Restaurant, Small Mart, Spa.
+- POS UI hanya crash `last_session_closing_date` sudah diperbaiki: session tertutup punya `start_at`/`stop_at`.
+- Addon tetap 55 `.so`, 0 `.py`, 4 manifest JSON; identik dengan `mai_hms:1.4.1`.
+- GHCR workflow: PENDING_RUN; digest: PENDING_DIGEST.

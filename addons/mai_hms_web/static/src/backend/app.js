@@ -46,6 +46,21 @@
     ]}
   ];
 
+  const POS_NAV_GROUP = {
+    label: 'Kasir (POS)',
+    items: (BOOT.posSummary || []).filter(row => row && row.id).map(row => {
+      const name = row.name || 'POS';
+      const label = name === 'Hotel Restaurant' ? 'POS Hotel Restaurant'
+        : name === 'Small Mart' ? 'POS Small Mart'
+        : `POS ${name}`;
+      return {
+        route: `pos-${row.id}`, label,
+        icon: name === 'Small Mart' ? 'store' : name === 'Spa' ? 'sparkles' : 'utensils',
+        href: `/pos/ui?config_id=${row.id}`, external: true,
+      };
+    }),
+  };
+
   const META = {
     command: { label: 'Pusat Kendali', title: 'Pusat Kendali', sub: 'Satu tampilan langsung atas perjalanan tamu, pendapatan, dan layanan di seluruh properti.' },
     frontdesk: { label: 'Resepsionis', title: 'Resepsionis', sub: 'Kedatangan, keberangkatan, dan Papan Kamar, siap menyambut tamu berikutnya.' },
@@ -773,13 +788,18 @@
   function renderNav() {
     const nav = document.getElementById('nav');
     if (!nav) return;
-    nav.innerHTML = NAV.map(group => {
-      const items = group.items.filter(item => canAccessRoute(item.route));
+    const groups = [...NAV];
+    if (USER_ACCESS.hasPosAccess && POS_NAV_GROUP.items.length) groups.push(POS_NAV_GROUP);
+    nav.innerHTML = groups.map(group => {
+      const items = group.items.filter(item => item.external || canAccessRoute(item.route));
       if (!items.length) return '';
       return `
       <div class="nav-group">
         <div class="nav-label">${group.label}</div>
-        ${items.map(item => `
+        ${items.map(item => item.external ? `
+          <a class="nav-item" href="${escapeHtml(item.href)}" target="_blank" rel="noopener">
+            <i data-lucide="${item.icon}"></i><span>${item.label}</span>
+          </a>` : `
           <a class="nav-item ${state.route === item.route ? 'active' : ''}" href="#/${item.route}" aria-current="${state.route === item.route ? 'page' : 'false'}">
             <i data-lucide="${item.icon}"></i><span>${item.label}</span>
           </a>`).join('')}
