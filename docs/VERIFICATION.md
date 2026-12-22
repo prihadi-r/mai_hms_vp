@@ -156,3 +156,11 @@ runtime Odoo dengan versi Python/arsitektur berbeda.
 - POS `Plan` screen menampilkan 2 tab floor + 21 meja; 0 console error.
 - Addon 55 `.so`, 0 `.py`, 4 manifest JSON; identik dengan `mai_hms:1.4.2`.
 - GHCR workflow: 51078508999; digest: sha256:62da3b57a6a814058f82c1422a3a85ca187ec8e3db4921a46b2bb6ae3e5b2442.
+
+
+## Distribusi Docker 1.5.0 — final POS + floor plan + Windows
+
+- Addon 55 `.so`, 0 `.py`, 4 manifest JSON; identik dengan `mai_hms:1.5.0`.
+- POS menu Kasir (POS), 200 transaksi contoh, floor plan Main Dining 15 meja + Terrace 6 meja.
+- Bundle deploy Windows `deploy/windows/` v1.5.0.
+- GHCR workflow: PENDING_RUN; digest: PENDING_DIGEST.

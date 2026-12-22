@@ -2,8 +2,8 @@
 
 Paket ini siap dipakai di **Windows 10/11 64-bit** dengan **Docker Desktop**
 (mode Linux containers). Image yang dipakai adalah distribusi compiled Cython
-`ghcr.io/prihadi-r/mai_hms_vp:1.4.2`; isi addon-nya identik dengan
-`ghcr.io/prihadi-r/mai_hms:1.4.2`.
+`ghcr.io/prihadi-r/mai_hms_vp:1.5.0`; isi addon-nya identik dengan
+`ghcr.io/prihadi-r/mai_hms:1.5.0`.
 
 ## Prasyarat
 
@@ -41,7 +41,7 @@ Jika memakai image privat `mai_hms`:
 
 ```powershell
 docker login ghcr.io
-.\deploy.ps1 -Image ghcr.io/prihadi-r/mai_hms:1.4.2
+.\deploy.ps1 -Image ghcr.io/prihadi-r/mai_hms:1.5.0
 ```
 
 ## URL
