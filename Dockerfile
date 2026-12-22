@@ -6,7 +6,7 @@
 # image build so it can read __manifest__.json.
 FROM odoo:18.0
 
-ARG MAI_HMS_VP_VERSION=1.3.3
+ARG MAI_HMS_VP_VERSION=1.4.0
 
 LABEL org.opencontainers.image.title="M-AI HMS VP" \
       org.opencontainers.image.description="Compiled Cython release of M-AI HMS for Odoo 18" \

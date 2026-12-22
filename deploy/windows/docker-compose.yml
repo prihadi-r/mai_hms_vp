@@ -1,0 +1,89 @@
+# M-AI HMS — Windows deployment (Docker Desktop, Linux containers)
+# Image default: public compiled distribution; isinya identik dengan mai_hms.
+name: mai-hms-windows
+
+services:
+  db:
+    image: postgres:15
+    platform: linux/amd64
+    environment:
+      POSTGRES_USER: odoo
+      POSTGRES_PASSWORD: odoo
+      POSTGRES_DB: postgres
+      TZ: Asia/Jakarta
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U odoo -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  init:
+    image: ${MAI_HMS_IMAGE:-ghcr.io/prihadi-r/mai_hms_vp:1.4.0}
+    platform: linux/amd64
+    profiles: ["init"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      HOST: db
+      PORT: "5432"
+      USER: odoo
+      PASSWORD: odoo
+      TZ: Asia/Jakarta
+    volumes:
+      - odoo-data:/var/lib/odoo
+    command:
+      - odoo
+      - -d
+      - mai_hms
+      - -i
+      - mai_mobile_api,mai_hms_ops,mai_hms_web
+      - --without-demo=all
+      - --stop-after-init
+      - --no-http
+
+  seed:
+    image: ${MAI_HMS_IMAGE:-ghcr.io/prihadi-r/mai_hms_vp:1.4.0}
+    platform: linux/amd64
+    profiles: ["init"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      HOST: db
+      PORT: "5432"
+      USER: odoo
+      PASSWORD: odoo
+      TZ: Asia/Jakarta
+    volumes:
+      - odoo-data:/var/lib/odoo
+      - ./seed_install.py:/opt/mai-hms/seed_install.py:ro
+    command:
+      - bash
+      - -lc
+      - odoo shell -d mai_hms --db_host db --db_port 5432 --db_user odoo --db_password odoo --no-http --log-level=error < /opt/mai-hms/seed_install.py
+
+  odoo:
+    image: ${MAI_HMS_IMAGE:-ghcr.io/prihadi-r/mai_hms_vp:1.4.0}
+    platform: linux/amd64
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${MAI_HMS_PORT:-18069}:8069"
+    environment:
+      HOST: db
+      PORT: "5432"
+      USER: odoo
+      PASSWORD: odoo
+      TZ: Asia/Jakarta
+    volumes:
+      - odoo-data:/var/lib/odoo
+    restart: unless-stopped
+
+volumes:
+  db-data:
+  odoo-data:

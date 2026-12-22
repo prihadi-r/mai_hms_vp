@@ -131,3 +131,11 @@ runtime Odoo dengan versi Python/arsitektur berbeda.
 - Dibandingkan dengan `ghcr.io/prihadi-r/mai_hms:1.3.3`: `diff -qr` addon = **0 perbedaan**.
 - Image publik `ghcr.io/prihadi-r/mai_hms_vp:1.3.3` dibangun dari tag `v1.3.3`.
 - GHCR workflow: 50623235903; digest: sha256:c4c9c5c812258e487eb5cac83a422d009a333a26d430bd7fa6bf10d3499293f1.
+
+
+## Distribusi Docker 1.4.0 — POS restoran/mart + Windows deployment
+
+- Addon: **55 `.so`**, **0 `.py`**, 4 manifest JSON; identik dengan `mai_hms:1.4.0`.
+- POS: Hotel Restaurant + Small Mart; 12 produk menu + 12 produk mart; 200 transaksi contoh (100 + 100), 200 payment, session closed.
+- Windows: bundle `deploy/windows/` (Docker Compose, `deploy.ps1`, seed script, README).
+- GHCR workflow: PENDING_RUN; digest: PENDING_DIGEST.
