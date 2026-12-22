@@ -2,8 +2,8 @@
 
 Paket ini siap dipakai di **Windows 10/11 64-bit** dengan **Docker Desktop**
 (mode Linux containers). Image yang dipakai adalah distribusi compiled Cython
-`ghcr.io/prihadi-r/mai_hms_vp:1.4.1`; isi addon-nya identik dengan
-`ghcr.io/prihadi-r/mai_hms:1.4.1`.
+`ghcr.io/prihadi-r/mai_hms_vp:1.4.2`; isi addon-nya identik dengan
+`ghcr.io/prihadi-r/mai_hms:1.4.2`.
 
 ## Prasyarat
 
@@ -41,7 +41,7 @@ Jika memakai image privat `mai_hms`:
 
 ```powershell
 docker login ghcr.io
-.\deploy.ps1 -Image ghcr.io/prihadi-r/mai_hms:1.4.1
+.\deploy.ps1 -Image ghcr.io/prihadi-r/mai_hms:1.4.2
 ```
 
 ## URL
@@ -64,7 +64,12 @@ Setelah login backoffice `/mai-hms`, buka sidebar **Kasir (POS)**:
 - **POS Spa** → `/pos/ui?config_id=5` (bila tersedia)
 
 Klik salah satu; di layar POS klik **Open Register** untuk membuka sesi kasir.
-POS sudah berisi katalog 12 menu restoran, 12 produk mart, dan 200 transaksi contoh.
+POS sudah berisi katalog 12 menu restoran, 12 produk mart, 200 transaksi contoh, dan floor plan restoran:
+
+- **Main Dining** — 15 meja (1–15) + area Kitchen/Bar/Entrance
+- **Terrace** — 6 meja (21–26) dengan view laut
+
+Pilih meja di floor plan untuk membuat pesanan dine-in, atau gunakan tombol **Table** untuk memilih meja.
 
 ## Operasional harian
 

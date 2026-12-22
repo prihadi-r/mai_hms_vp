@@ -4,7 +4,7 @@
 ![Cython](https://img.shields.io/badge/Cython-compiled-F3A712?style=for-the-badge&logo=cython&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-image-2496ED?style=for-the-badge&logo=docker&logoColor=white)
 ![GHCR](https://img.shields.io/badge/GHCR-mai__hms__vp-181717?style=for-the-badge&logo=github&logoColor=white)
-![Version](https://img.shields.io/badge/version-1.4.1-2E7D78?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-1.4.2-2E7D78?style=for-the-badge)
 ![License](https://img.shields.io/badge/license-Commercial%20by%20agreement-C8A15D?style=for-the-badge)
 ![Release](https://img.shields.io/github/v/release/prihadi-r/mai_hms_vp?style=for-the-badge)
 
@@ -14,7 +14,7 @@ dari ekstensi `.so`, data XML/CSV, aset UI statis, serta manifest/initializer
 metadata. **Tidak ada file `.py` di repositori maupun di `/mnt/extra-addons` image.**
 
 Konten addon (55 `.so`, 4 manifest JSON, XML/CSV/static) identik dengan image
-`ghcr.io/prihadi-r/mai_hms:1.4.1`.
+`ghcr.io/prihadi-r/mai_hms:1.4.2`.
 
 - 4 addon: `mai_hms`, `mai_hms_ops`, `mai_hms_web`, `mai_mobile_api`
 - 55 ekstensi Cython `.so` (termasuk package `__init__` yang dikompilasi)
@@ -26,6 +26,7 @@ Konten addon (55 `.so`, 4 manifest JSON, XML/CSV/static) identik dengan image
 - Booking beberapa kamar membuat beberapa reservasi Odoo
 - POS **Hotel Restaurant** dan **Small Mart** dengan katalog produk dan 200 transaksi contoh
 - Menu **Kasir (POS)** di sidebar backoffice untuk Hotel Restaurant, Small Mart, Spa
+- Floor plan POS **Main Dining** (15 meja) + **Terrace** (6 meja) dengan background plan
 - Bundle deploy Windows `deploy/windows/` (Docker Compose + PowerShell)
 - 5 role backoffice: Front Desk, Back Office, Accounting Officer, Customer Service, Manager
 - Image Docker multi-stage berbasis `odoo:18.0`
@@ -69,21 +70,21 @@ aktif, poin, dan nilai seumur hidup anggota.
 ## Docker image
 
 ```bash
-docker pull ghcr.io/prihadi-r/mai_hms_vp:1.4.1
+docker pull ghcr.io/prihadi-r/mai_hms_vp:1.4.2
 ```
 
 Tag yang tersedia:
 
 | Tag | Keterangan |
 |---|---|
-| `1.4.1` | rilis ini (POS menu backoffice + perbaikan POS UI/Windows) |
-| `v1.4.1` | alias dengan awalan `v` |
+| `1.4.2` | rilis ini (floor plan restoran POS) |
+| `v1.4.2` | alias dengan awalan `v` |
 | `latest` | build terbaru dari branch/tag yang diterbitkan |
 
 Image mendukung **`linux/amd64`** dan **Python 3.12** (basis `odoo:18.0`).
 
-- Image digest `1.4.1`: `sha256:3410c836cadf2a94f6f72165595f9799b1fbba0b3dedf33e661c1a4f6c8782a6`
-- Release: [v1.4.1](https://github.com/prihadi-r/mai_hms_vp/releases/tag/v1.4.1)
+- Image digest `1.4.2`: `PENDING_DIGEST`
+- Release: [v1.4.2](https://github.com/prihadi-r/mai_hms_vp/releases/tag/v1.4.2)
 - Akses anonim GHCR sudah diverifikasi (`docker manifest inspect` berhasil).
 
 ## Quick start
@@ -150,7 +151,7 @@ Panduan pengguna lengkap dengan screenshot tersedia di
 ## Cara build
 
 ```bash
-docker build -t ghcr.io/prihadi-r/mai_hms_vp:1.4.1 .
+docker build -t ghcr.io/prihadi-r/mai_hms_vp:1.4.2 .
 ```
 
 Build langsung dari addon terkompilasi:
@@ -193,7 +194,7 @@ Build terkompilasi sudah diuji pada database Odoo 18 baru:
 
 - **130 modul** Odoo dimuat; modul kustom terpasang.
 - Seed data berjalan: reservasi, kamar, tiket, anggota, serta data operasional.
-- **Smoke test API 23/23 lulus** pada image terkompilasi (rilis 1.4.1).
+- **Smoke test API 23/23 lulus** pada image terkompilasi (rilis 1.4.2).
 - Rincian pengujian ada di [docs/VERIFICATION.md](docs/VERIFICATION.md).
 - Login backoffice Front Desk mendarat di `/mai-hms#/frontdesk`; menu role tampil;
   **0 console error**.
@@ -238,4 +239,4 @@ Addon kustom M-AI HMS — termasuk source code, compiled `.so`, UI, API, dokumen
 
 ---
 
-**Pemilik:** M-AI Solution · **Versi:** 1.4.1 · **Repo:** [prihadi-r/mai_hms_vp](https://github.com/prihadi-r/mai_hms_vp)
+**Pemilik:** M-AI Solution · **Versi:** 1.4.2 · **Repo:** [prihadi-r/mai_hms_vp](https://github.com/prihadi-r/mai_hms_vp)

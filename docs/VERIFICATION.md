@@ -147,3 +147,12 @@ runtime Odoo dengan versi Python/arsitektur berbeda.
 - POS UI hanya crash `last_session_closing_date` sudah diperbaiki: session tertutup punya `start_at`/`stop_at`.
 - Addon tetap 55 `.so`, 0 `.py`, 4 manifest JSON; identik dengan `mai_hms:1.4.1`.
 - GHCR workflow: 51075454460; digest: sha256:3410c836cadf2a94f6f72165595f9799b1fbba0b3dedf33e661c1a4f6c8782a6.
+
+
+## Distribusi Docker 1.4.2 — restaurant floor plan
+
+- Hotel Restaurant: 2 floor POS, **Main Dining** 15 meja (1–15) + **Terrace** 6 meja (21–26).
+- Background PNG floor plan; posisi/bentuk/kursi/warna/identifier meja.
+- POS `Plan` screen menampilkan 2 tab floor + 21 meja; 0 console error.
+- Addon 55 `.so`, 0 `.py`, 4 manifest JSON; identik dengan `mai_hms:1.4.2`.
+- GHCR workflow: PENDING_RUN; digest: PENDING_DIGEST.
