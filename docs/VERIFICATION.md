@@ -163,4 +163,4 @@ runtime Odoo dengan versi Python/arsitektur berbeda.
 - Addon 55 `.so`, 0 `.py`, 4 manifest JSON; identik dengan `mai_hms:1.5.0`.
 - POS menu Kasir (POS), 200 transaksi contoh, floor plan Main Dining 15 meja + Terrace 6 meja.
 - Bundle deploy Windows `deploy/windows/` v1.5.0.
-- GHCR workflow: PENDING_RUN; digest: PENDING_DIGEST.
+- GHCR workflow: 51081098827; digest: sha256:0cb5fa3da642e382160968b2cb21cd64c4a7f0bd60d4bf583163ed82e6561df6.

@@ -84,7 +84,7 @@ Tag yang tersedia:
 
 Image mendukung **`linux/amd64`** dan **Python 3.12** (basis `odoo:18.0`).
 
-- Image digest `1.5.0`: `PENDING_DIGEST`
+- Image digest `1.5.0`: `sha256:0cb5fa3da642e382160968b2cb21cd64c4a7f0bd60d4bf583163ed82e6561df6`
 - Release: [v1.5.0](https://github.com/prihadi-r/mai_hms_vp/releases/tag/v1.5.0)
 - Akses anonim GHCR sudah diverifikasi (`docker manifest inspect` berhasil).
 
