@@ -14,5 +14,5 @@
 ## Image
 
 - `ghcr.io/prihadi-r/mai_hms_vp:1.4.1`, alias `v1.4.1`, `latest`
-- Digest: `PENDING_DIGEST`
-- Workflow: `PENDING_RUN`
+- Digest: `sha256:3410c836cadf2a94f6f72165595f9799b1fbba0b3dedf33e661c1a4f6c8782a6`
+- Workflow: `51075454460`

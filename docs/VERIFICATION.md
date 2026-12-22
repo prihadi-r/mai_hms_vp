@@ -146,4 +146,4 @@ runtime Odoo dengan versi Python/arsitektur berbeda.
 - Backoffice `/mai-hms`: grup **Kasir (POS)** menampilkan tautan POS Hotel Restaurant, Small Mart, Spa.
 - POS UI hanya crash `last_session_closing_date` sudah diperbaiki: session tertutup punya `start_at`/`stop_at`.
 - Addon tetap 55 `.so`, 0 `.py`, 4 manifest JSON; identik dengan `mai_hms:1.4.1`.
-- GHCR workflow: PENDING_RUN; digest: PENDING_DIGEST.
+- GHCR workflow: 51075454460; digest: sha256:3410c836cadf2a94f6f72165595f9799b1fbba0b3dedf33e661c1a4f6c8782a6.
