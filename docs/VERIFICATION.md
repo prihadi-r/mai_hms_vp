@@ -155,4 +155,4 @@ runtime Odoo dengan versi Python/arsitektur berbeda.
 - Background PNG floor plan; posisi/bentuk/kursi/warna/identifier meja.
 - POS `Plan` screen menampilkan 2 tab floor + 21 meja; 0 console error.
 - Addon 55 `.so`, 0 `.py`, 4 manifest JSON; identik dengan `mai_hms:1.4.2`.
-- GHCR workflow: PENDING_RUN; digest: PENDING_DIGEST.
+- GHCR workflow: 51078508999; digest: sha256:62da3b57a6a814058f82c1422a3a85ca187ec8e3db4921a46b2bb6ae3e5b2442.
